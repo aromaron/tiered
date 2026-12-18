@@ -2,7 +2,7 @@
 
 source 'https://rubygems.org'
 
-# Specify your gem's dependencies in plan_pay.gemspec
+# Specify your gem's dependencies in tiered.gemspec
 gemspec
 
 gem 'irb'
