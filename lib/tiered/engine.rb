@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
 module Tiered
-  if defined?(Rails::Engine)
-    class Engine < Rails::Engine
+  # ::Rails, not Rails: inside module Tiered, Rails resolves to Tiered::Rails.
+  if defined?(::Rails::Engine)
+    class Engine < ::Rails::Engine
       generators do
         require_relative '../generators/tiered/install/install_generator'
       end
