@@ -55,7 +55,7 @@ module Tiered
           when :just_warn
             Result.new(
               allowed: true,
-              message: Messages.t(:quota_warning, quota: Messages.quota_name(quota_key)),
+              message: check_result.message || Messages.t(:quota_warning, quota: Messages.quota_name(quota_key)),
               policy: policy,
               quota_key: quota_key
             )
@@ -111,7 +111,7 @@ module Tiered
           elsif Time.current < grace_end
             Result.new(
               allowed: true,
-              message: Messages.t(:grace_until, date: I18n.l(grace_end.to_date, format: :long)),
+              message: Messages.t(:grace_until, date: Messages.date(grace_end)),
               policy: :grace_then_block,
               quota_key: quota_key
             )

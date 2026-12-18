@@ -13,7 +13,7 @@ Inspired by [pricing_plans](https://github.com/rameerez/pricing_plans) by @ramee
 Install from GitHub, pinned to a tag:
 
 ```ruby
-gem 'tiered', git: 'https://github.com/aromaron/tiered.git', tag: 'v0.3.2'
+gem 'tiered', git: 'https://github.com/aromaron/tiered.git', tag: 'v0.3.3'
 ```
 
 Then execute:
@@ -84,7 +84,8 @@ Tiered.configure do |config|
     plan.price_string "$29/mo"
     
     plan.quota :projects, to: :unlimited, type: :persistent
-    plan.quota :team_members, to: 20, type: :persistent
+    plan.quota :team_members, to: 20, type: :persistent,
+               scope: ->(user) { user.team_members }
     plan.quota :api_calls, to: 10000, type: :per_period
     plan.quota :storage_gb, to: 100, type: :per_period
     
