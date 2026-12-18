@@ -13,7 +13,7 @@ Gem::Specification.new do |spec|
                      'based on subscription plans. Extracted from RumiPay.'
   spec.homepage = 'https://github.com/aromaron/tiered'
   spec.license = 'MIT'
-  spec.required_ruby_version = '>= 3.0.0'
+  spec.required_ruby_version = '>= 3.3'
 
   spec.metadata['homepage_uri'] = spec.homepage
   spec.metadata['source_code_uri'] = 'https://github.com/aromaron/tiered'
@@ -30,13 +30,13 @@ Gem::Specification.new do |spec|
   spec.executables = spec.files.grep(%r{\Aexe/}) { |f| File.basename(f) }
   spec.require_paths = ['lib']
 
-  spec.add_dependency 'activemodel', '>= 7.0'
-  spec.add_dependency 'activerecord', '>= 7.0'
-  spec.add_dependency 'activesupport', '>= 7.0'
-  spec.add_dependency 'railties', '>= 7.0'
+  spec.add_dependency 'activemodel', '>= 8.1', '< 8.2'
+  spec.add_dependency 'activerecord', '>= 8.1', '< 8.2'
+  spec.add_dependency 'activesupport', '>= 8.1', '< 8.2'
+  spec.add_dependency 'railties', '>= 8.1', '< 8.2'
 
   spec.add_development_dependency 'minitest', '~> 5.0'
-  spec.add_development_dependency 'rails', '>= 7.0'
+  spec.add_development_dependency 'rails', '>= 8.1', '< 8.2'
   spec.add_development_dependency 'rubocop'
   spec.add_development_dependency 'rubocop-minitest'
   spec.add_development_dependency 'rubocop-rails'

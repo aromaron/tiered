@@ -7,7 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-17
+
+The audit release (fleet roadmap task T12). Every finding, including what is written down rather than fixed, is in [docs/audit.md](docs/audit.md).
+
 ### Fixed
+- `Tiered::Engine` was never defined: inside `module Tiered`, `Rails::Engine` resolved to the gem's own `Tiered::Rails` namespace. Host apps got no view helpers, no `tiered/` partials and no engine initializers. The engine now loads, so the view helpers (`tiered_quota_alert`, `tiered_quota_meter`, `quota_remaining`, `quota_percent_used`, `quota_severity`, `quota_message`, `plan_allows?`) are available in every host view. An app that defines helpers with the same names should check which one wins.
 - Rows were keyed by the owner's `class.name`, while the `has_many` associations look rows up by the base class (`polymorphic_name`). For an STI owner (`Organization < Account`) the associations found nothing and `dependent: :destroy` left the rows behind. All lookups now go through the polymorphic association. **Upgrade note:** an app with STI plan owners must update `plan_owner_type` in `tiered_assignments`, `tiered_quota_states` and `tiered_usages` to the base class name.
 - A persistent quota set to `to: :unlimited` without a `scope:` raised `Scope required`, though the README's own example does this. It is now unlimited.
 - The grace period never reset. Once `exceeded_at` was set, a later overage (in another period, or after dropping back under the limit) was judged against the first one and blocked at once. Returning within the quota now clears the grace state.
@@ -15,14 +20,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Concurrent first use in a period crashed with `RecordInvalid` or `RecordNotUnique` when two processes created the same `tiered_usages` row, and the same for the grace-period row. The loser now reads the winner's row. Covered by a test that forks processes against a file-backed SQLite database.
 - `current_plan` stayed cached after `reload`.
 - New installs get `tiered_usages.used` as `null: false`; `used = used + n` on a NULL gave NULL.
+- `version.rb` still said 0.3.0 after the 0.3.1 entry below. The version, lockfile, changelog, README and tag now agree on 0.3.2.
 
 ### Changed
 - Every user-facing message goes through I18n, under `tiered.messages.*`, with `en` and `es-MX` shipped in `config/locales/`. The engine loads them. English text is unchanged, except that the grace-period end date is now shown with `I18n.l(date, format: :long)` instead of `Time#to_s`. Quota names can be translated under `tiered.quotas.<quota_key>`.
 - The default `quota_limited_by` error is `errors.add(:base, :quota_exceeded, quota:, current:, limit:)`, found through the usual Active Record lookup (`activerecord.errors.messages.quota_exceeded`), so an app can override it per model. `error_after_quota:` still wins and now also accepts a Symbol.
 - The test suite builds its tables from the install generator's migration templates, so it runs against the schema apps get.
-- `Tiered::Engine` was never defined: inside `module Tiered`, `Rails::Engine` resolved to the gem's own `Tiered::Rails` namespace. Host apps got no view helpers, no `tiered/` partials and no engine initializers. The engine now loads, so the view helpers (`tiered_quota_alert`, `tiered_quota_meter`, `quota_remaining`, `quota_percent_used`, `quota_severity`, `quota_message`, `plan_allows?`) are available in every host view. An app that defines helpers with the same names should check which one wins.
+- The supported range is narrowed to what is tested: Ruby 3.3 or later, Rails 8.1 (`>= 8.1, < 8.2`), SQLite. The gem was tested on Ruby 4.0 with Rails 8.1.3 and 8.1.4.1.
+- Checks run locally with `bin/ci` (RuboCop and the tests). The GitHub Actions workflow is gone.
 
 ## [0.3.1] - 2026-05-28
+
+Never tagged: `version.rb` was not bumped. These changes first ship tagged in 0.3.2.
 
 ### Fixed
 - `rails generate tiered:install` produced doubled timestamp prefixes in migration filenames (e.g. `20260528_20260528_create_tiered_assignments.rb`). Migration destination paths no longer include a manual prefix — `ActiveRecord::Generators::Migration` handles timestamping automatically.
