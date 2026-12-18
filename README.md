@@ -242,6 +242,79 @@ class Report < ApplicationRecord
 end
 ```
 
+## Subscription State
+
+Each plan owner has a subscription status: `trialing`, `active`, `read_only` or `suspended`. An owner without an assignment row is active on the default plan. Set the trial per app:
+
+```ruby
+Tiered.configure do |config|
+  config.trial_plan = :pro        # nil: the trial runs on the default plan
+  config.trial_length = 30.days
+  config.trial_warning = 7.days   # trial_ending? turns true this close to the end
+end
+```
+
+```ruby
+account.start_trial!                 # on trial_plan, ending trial_length from now
+account.on_trial?                    # a running trial with a known end
+account.trial_days_left              # => 12
+account.trial_ending?                # within trial_warning of the end
+account.trial_over?                  # trialing, and past the end
+
+account.read_only?                   # read-only, suspended, or a trial past its end
+account.writable?
+
+account.request_plan!(:plus)         # the owner asked; account.requested_plan
+account.activate_plan!(:plus)        # active, request cleared
+account.suspend_plan!
+account.change_trial_end!(2.weeks.from_now.end_of_day) # reopens an expired trial; a past end makes it read-only
+
+account.subscription_status          # => :trialing
+account.human_subscription_status    # => "Trial" (tiered.statuses.*)
+account.quota_overages_for(:plus)    # => { members: 7 } when 7 is over Plus's limit
+```
+
+`read_only?` counts a trial past its end before anything else runs. To store that state, expire finished trials from a recurring job:
+
+```ruby
+class TrialExpiryJob < ApplicationJob
+  def perform = Account.expire_trials   # or Tiered.expire_trials for every owner type
+end
+```
+
+`assign_plan!` changes the plan and leaves the status alone. `remove_plan!` keeps a read-only or suspended owner in that state, on the default plan.
+
+A quota's `scope:` may return a count instead of a relation, for limits counted across several tables (people on the team plus open invitations).
+
+Show plan names to users with `plan.human_name`, which reads `tiered.plans.<plan_key>` from your locale files and falls back to the plan's `name`.
+
+### Payment Hook
+
+No payment gateway ships yet. When one confirms a payment, it calls:
+
+```ruby
+Tiered.payment_confirmed(account, plan_key: :plus, source: "gateway", reference: "pay_123")
+```
+
+That activates or renews the plan (active, request cleared; the first activation sets `billing_anchor_at`) and publishes `payment_confirmed.tiered` through `ActiveSupport::Notifications`, with `plan_owner`, `plan_key`, `source`, `assignment` and any extra keywords passed:
+
+```ruby
+ActiveSupport::Notifications.subscribe("payment_confirmed.tiered") do |event|
+  ReceiptMailer.with(account: event.payload[:plan_owner]).paid.deliver_later
+end
+```
+
+### Upgrading from 0.3
+
+0.4 adds columns to `tiered_assignments`. Generate only the new migration, skipping the files you already have, then migrate:
+
+```bash
+bin/rails generate tiered:install --skip
+bin/rails db:migrate
+```
+
+Existing rows become `active`.
+
 ## Quota Types
 
 ### Persistent Quotas
@@ -355,15 +428,15 @@ To release, bump `lib/tiered/version.rb`, run `bundle install` so `Gemfile.lock`
 
 ## Later
 
-Planned, not built. The first group is fleet roadmap task T13.
+Planned, not built. The first group is the rest of fleet roadmap task T13.
 
-- Subscription state on the assignment: trialing, active, read-only and suspended, with a trial end date.
-- Trial length, and the warning window before a trial ends, set per app.
-- `read_only?` and `writable?` on the plan owner. A trial past its end counts as read-only before any job runs.
-- A class method that expires finished trials, for a recurring job.
 - Monthly and annual prices per plan as Money in a currency, replacing the bare integer `price`.
 - Periods anchored to the billing date, next to the calendar ones.
-- A hook a payment gateway calls to assign or renew a plan when a payment is confirmed. The gateway itself waits on a decision (T16).
+
+Not in T13:
+
+- The payment gateway itself (T16): payment records, a paid-through date and what happens when a renewal fails.
+- Controller guards that refuse writes for a read-only owner. Apps check `read_only?` themselves for now.
 
 From the audit:
 

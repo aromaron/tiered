@@ -10,6 +10,11 @@ module Tiered
       @name = value
     end
 
+    # The name to show users, from tiered.plans.<key> or else name.
+    def human_name
+      Messages.plan_name(self)
+    end
+
     def description(value = nil)
       return @description if value.nil?
 

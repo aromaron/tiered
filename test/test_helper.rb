@@ -27,16 +27,8 @@ ActiveRecord::Base.establish_connection(
   database: ':memory:'
 )
 
-# Build the gem's tables from the install generator's own migration templates,
-# so the tests run against the schema host apps get.
-ActiveRecord::Migration.verbose = false
-template_context = Object.new
-def template_context.uuid? = false
-Dir[File.expand_path('../lib/generators/tiered/install/templates/migrations/*.rb', __dir__)].each do |path|
-  source = ERB.new(File.read(path)).result(template_context.instance_eval { binding })
-  eval(source, TOPLEVEL_BINDING, path) # rubocop:disable Security/Eval
-  Object.const_get(File.basename(path, '.rb').camelize).migrate(:up)
-end
+require_relative 'support/install_migrations'
+InstallMigrations.run
 
 ActiveRecord::Schema.define do
   # Test model for plan owners
