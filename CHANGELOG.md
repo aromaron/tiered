@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `Tiered::Engine` was never defined: inside `module Tiered`, `Rails::Engine` resolved to the gem's own `Tiered::Rails` namespace. Host apps got no view helpers, no `tiered/` partials and no engine initializers. The engine now loads, so the view helpers (`tiered_quota_alert`, `tiered_quota_meter`, `quota_remaining`, `quota_percent_used`, `quota_severity`, `quota_message`, `plan_allows?`) are available in every host view. An app that defines helpers with the same names should check which one wins.
+
 ## [0.3.1] - 2026-05-28
 
 ### Fixed
