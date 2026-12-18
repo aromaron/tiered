@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-18
+
+Subscription state, trials, Money prices and billing periods (fleet roadmap task T13), so an app can configure everything gruvex's `Account::Plan` does.
+
 ### Added
 - Subscription state on the assignment (fleet roadmap task T13): `trialing`, `active`, `read_only` or `suspended`, a string-backed enum with a trial end, a requested plan and a billing anchor. Plan owners get `start_trial!`, `on_trial?`, `trial_over?`, `trial_days_left`, `trial_ending?`, `read_only?`, `writable?`, `request_plan!`, `activate_plan!`, `suspend_plan!`, `change_trial_end!`, `expire_trial!` and `subscription_status`. An owner without an assignment is active.
 - Trial plan, length and warning window per app: `config.trial_plan`, `config.trial_length` (30 days), `config.trial_warning` (7 days).
