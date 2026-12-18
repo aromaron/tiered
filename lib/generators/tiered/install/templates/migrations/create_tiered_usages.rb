@@ -7,7 +7,7 @@ class CreateTieredUsages < ActiveRecord::Migration[<%= ActiveRecord::Migration.c
       t.string :quota_key, null: false
       t.datetime :period_start, null: false
       t.datetime :period_end
-      t.bigint :used, default: 0
+      t.bigint :used, null: false, default: 0
       t.datetime :last_used_at
       t.timestamps
     end

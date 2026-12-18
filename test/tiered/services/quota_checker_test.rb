@@ -81,6 +81,17 @@ module Tiered
 
         assert_in_delta(100.0, result.percent_used)
       end
+
+      def test_unlimited_persistent_quota_needs_no_scope
+        Tiered.configure do |config|
+          config.plan(:pro) { |plan| plan.quota :projects, to: :unlimited, type: :persistent }
+        end
+        @user.assign_plan!(:pro)
+        result = QuotaChecker.check(@user, :projects)
+
+        assert_predicate result, :within_quota?
+        assert_predicate result, :unlimited?
+      end
     end
   end
 end

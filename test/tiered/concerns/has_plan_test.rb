@@ -94,6 +94,13 @@ module Tiered
 
         assert_equal :warning, @user.quota_severity(:households)
       end
+
+      def test_reload_clears_the_cached_plan
+        assert_equal :free, @user.plan_key
+        Tiered::Models::Assignment.create!(plan_owner: @user, plan_key: 'plus', source: 'elsewhere')
+
+        assert_equal :plus, @user.reload.plan_key
+      end
     end
   end
 end

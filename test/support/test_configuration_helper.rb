@@ -69,5 +69,7 @@ module TestConfigurationHelper
     Tiered::Models::Usage.delete_all
     User.delete_all
     Household.delete_all
+    Member.delete_all
+    Account.delete_all
   end
 end
