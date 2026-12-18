@@ -13,7 +13,7 @@ Inspired by [pricing_plans](https://github.com/rameerez/pricing_plans) by @ramee
 Install from GitHub, pinned to a tag:
 
 ```ruby
-gem 'tiered', git: 'https://github.com/aromaron/tiered.git', tag: 'v0.3.3'
+gem 'tiered', git: 'https://github.com/aromaron/tiered.git', tag: 'v0.4.0'
 ```
 
 Then execute:
