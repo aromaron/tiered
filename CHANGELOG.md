@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-18
+
+### Fixed
+- `remove_plan!` on a trial past its end, before the expiry job ran, deleted the assignment and made the owner writable again. It now keeps the owner read-only on the default plan, as it does for read-only and suspended owners.
+- The 0.4.0 upgrade note said `tiered:install --skip`, which writes the create migrations again in an app whose earlier migrations have other names (benchybill's came from `plan_pay`). The new `tiered:upgrade` generator writes only the migrations added since 0.3.
+- A subscription change that lost the race to create the owner's row retried only on the unique index, not on the uniqueness validation. It now retries on both.
+
 ## [0.4.0] - 2026-12-18
 
 Subscription state, trials, Money prices and billing periods (fleet roadmap task T13), so an app can configure everything gruvex's `Account::Plan` does.
@@ -31,7 +38,7 @@ Subscription state, trials, Money prices and billing periods (fleet roadmap task
 - `plan.price`: use `plan.monthly_price`. It still sets and reads the monthly price in cents, and is removed in 0.5.
 
 ### Upgrade
-- New migration `add_subscription_state_to_tiered_assignments`. Existing apps run `bin/rails generate tiered:install --skip` and migrate; existing rows become `active`.
+- New migration `add_subscription_state_to_tiered_assignments`. Existing apps run `bin/rails generate tiered:upgrade` (added in 0.4.1) and migrate; existing rows become `active`.
 
 ## [0.3.3] - 2026-12-17
 

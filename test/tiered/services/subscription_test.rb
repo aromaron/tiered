@@ -46,6 +46,22 @@ module Tiered
         assert_nil @user.tiered_assignment
       end
 
+      def test_a_row_created_by_another_process_is_written_to
+        other = Models::Assignment.create!(plan_owner: @user, plan_key: 'free', source: 'manual')
+        stale = Models::Assignment.new(plan_owner: @user)
+        calls = 0
+        builder = lambda do |*|
+          calls += 1
+          calls == 1 ? stale : Models::Assignment.find(other.id)
+        end
+
+        Models::Assignment.stub(:find_or_initialize_by, builder) { @user.suspend_plan! }
+
+        assert_equal 2, calls
+        assert_predicate other.reload, :status_suspended?
+        assert_equal 1, Models::Assignment.where(plan_owner: @user).count
+      end
+
       def test_status_is_validated
         assignment = Models::Assignment.new(plan_owner: @user, plan_key: 'free', source: 'manual', status: 'paused')
 

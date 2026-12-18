@@ -173,6 +173,23 @@ module Tiered
         assert_predicate @user, :subscription_suspended?
       end
 
+      def test_remove_plan_keeps_a_finished_trial_read_only_before_the_job
+        @user.start_trial!(length: 1.day, now: NOW)
+
+        travel_to_time(NOW + 2.days) { @user.remove_plan! }
+
+        assert_equal :free, @user.plan_key
+        assert_predicate @user, :subscription_read_only?
+        assert_predicate @user, :read_only?
+      end
+
+      def test_remove_plan_drops_a_running_trial
+        @user.start_trial!(length: 30.days, now: NOW)
+        travel_to_time(NOW + 1.day) { @user.remove_plan! }
+
+        assert_nil @user.tiered_assignment
+      end
+
       def test_remove_plan_drops_an_active_assignment
         @user.activate_plan!(:plus)
         @user.remove_plan!

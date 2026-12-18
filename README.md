@@ -13,7 +13,7 @@ Inspired by [pricing_plans](https://github.com/rameerez/pricing_plans) by @ramee
 Install from GitHub, pinned to a tag:
 
 ```ruby
-gem 'tiered', git: 'https://github.com/aromaron/tiered.git', tag: 'v0.4.0'
+gem 'tiered', git: 'https://github.com/aromaron/tiered.git', tag: 'v0.4.1'
 ```
 
 Then execute:
@@ -301,7 +301,7 @@ class TrialExpiryJob < ApplicationJob
 end
 ```
 
-`assign_plan!` changes the plan and leaves the status alone. `remove_plan!` keeps a read-only or suspended owner in that state, on the default plan.
+`assign_plan!` changes the plan and leaves the status alone. `remove_plan!` keeps a read-only or suspended owner in that state, on the default plan, and so does a trial past its end that the job hasn't expired yet.
 
 A quota's `scope:` may return a count instead of a relation, for limits counted across several tables (people on the team plus open invitations).
 
@@ -325,10 +325,10 @@ end
 
 ### Upgrading from 0.3
 
-0.4 adds columns to `tiered_assignments`. Generate only the new migration, skipping the files you already have, then migrate:
+0.4 adds columns to `tiered_assignments`. Generate only the new migration, then migrate:
 
 ```bash
-bin/rails generate tiered:install --skip
+bin/rails generate tiered:upgrade
 bin/rails db:migrate
 ```
 
