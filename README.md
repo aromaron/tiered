@@ -2,24 +2,18 @@
 
 Define and enforce pricing plan limits in your Rails application. Tiered helps you implement tiered pricing with usage quotas, feature restrictions, and period-based limits.
 
-Early-stage gem extracted from a personal project. API may change before 1.0 — pin to a commit or tag if you need stability.
+Early-stage gem extracted from a personal project. API may change before 1.0 — pin to a tag if you need stability.
+
+Requires Ruby 3.3 or later and Rails 8.1. Tested on SQLite.
 
 Inspired by [pricing_plans](https://github.com/rameerez/pricing_plans) by @rameerez.
 
 ## Installation
 
-Install from GitHub:
+Install from GitHub, pinned to a tag:
 
 ```ruby
-gem 'tiered', git: 'https://github.com/aromaron/tiered.git'
-```
-
-Or using a specific branch or tag:
-
-```ruby
-gem 'tiered', git: 'https://github.com/aromaron/tiered.git', branch: 'main'
-# or
-gem 'tiered', git: 'https://github.com/aromaron/tiered.git', tag: 'v0.1.0'
+gem 'tiered', git: 'https://github.com/aromaron/tiered.git', tag: 'v0.3.2'
 ```
 
 Then execute:
@@ -141,6 +135,32 @@ user.remove_plan!
 user.free_tier?  # => true/false
 user.paid_tier?  # => true/false
 ```
+
+### Accounts as Plan Owners
+
+The plan owner can be any Active Record model, such as an account with members. An account with a single member works the same way.
+
+```ruby
+class Account < ApplicationRecord
+  include Tiered::Concerns::HasPlan
+  has_many :members
+end
+
+class Member < ApplicationRecord
+  include Tiered::Concerns::QuotaLimited
+  belongs_to :account
+
+  quota_limited_by :members, plan_owner: :account
+end
+```
+
+Controller guards default to `current_user` as the owner. When the owner is an account, point them at it:
+
+```ruby
+config.plan_owner_resolver = ->(controller) { controller.send(:current_user).account }
+```
+
+Rows are keyed by the owner's base class, so STI subclasses (`Organization < Account`) share their parent's rows.
 
 ### Enforcing Quotas on Models
 
@@ -271,8 +291,8 @@ result.percent_used   # => 76.6
 # Assign with source tracking
 user.assign_plan!(:pro, source: 'stripe_subscription_123')
 
-# Check assignment history
-user.tiered_assignments.order(created_at: :desc)
+# The current assignment (one per owner) and where it came from
+user.tiered_assignments.first&.source
 
 # Remove plan (falls back to default)
 user.remove_plan!
@@ -290,6 +310,21 @@ user.remove_plan!
 <%= tiered_quota_meter(quota: :storage_gb, plan_owner: current_user) %>
 ```
 
+## Messages and Locales
+
+Every message the gem produces goes through I18n under `tiered.messages.*`. The gem ships `en` and `es-MX` in `config/locales/`, which the engine loads. Dates in Spanish need `rails-i18n`.
+
+Name your quotas for users in your own locale files. Without a name, the key is shown:
+
+```yaml
+es-MX:
+  tiered:
+    quotas:
+      members: integrantes
+```
+
+The `quota_limited_by` validation adds `:quota_exceeded` to `:base`, with `quota`, `current` and `limit`. Override it through the usual Active Record lookup (`activerecord.errors.models.<model>.quota_exceeded`), or pass `error_after_quota:` a string, a symbol or a proc.
+
 ## Testing
 
 Configure test-specific plans in your test helper:
@@ -305,62 +340,37 @@ Tiered.configure do |config|
 end
 ```
 
-## Using in CI/CD
-
-### GitHub Actions
-
-For private repositories, GitHub Actions has automatic access. For public repos accessing this private gem, use a deploy key or personal access token:
-
-```yaml
-# .github/workflows/ci.yml
-- name: Checkout code
-  uses: actions/checkout@v4
-  with:
-    ssh-key: ${{ secrets.SSH_PRIVATE_KEY }}
-
-- name: Setup Ruby
-  uses: ruby/setup-ruby@v1
-  with:
-    ruby-version: '3.2'
-    bundler-cache: true
-```
-
-Or using HTTPS with a token:
-
-```yaml
-- name: Configure git for private gems
-  run: |
-    git config --global url."https://${{ secrets.GH_PAT }}@github.com/".insteadOf "https://github.com/"
-
-- name: Bundle install
-  run: bundle install
-```
-
-### Railway Deployment
-
-For Railway, add the GitHub token as an environment variable:
-
-```bash
-# In Railway dashboard or CLI
-railway variables set BUNDLE_GITHUB__COM=${GH_PAT}:x-oauth-basic
-```
-
-Or use a build command:
-
-```dockerfile
-# Dockerfile
-ARG GH_PAT
-RUN bundle config set --global https://github.com/.extraheader "Authorization: Bearer ${GH_PAT}" \
-    && bundle install
-```
-
 ## Development
 
 After checking out the repo, run `bin/setup` to install dependencies. You can also run `bin/console` for an interactive prompt.
 
-To install this gem onto your local machine, run `bundle exec rake install`.
+Run `bin/ci` (RuboCop and the tests) before opening a pull request and before merging. Nothing runs on GitHub.
 
-To create a new release (tag and build), update the version number in `version.rb`, and then run `bundle exec rake build` to create the `.gem` file. Push the tag to GitHub for version tracking.
+To release, bump `lib/tiered/version.rb`, run `bundle install` so `Gemfile.lock` follows, move the changelog's Unreleased entries under the new version, and tag the merged commit `v<version>`.
+
+## Known Limits
+
+[docs/audit.md](docs/audit.md) lists what the 0.3 audit fixed and what it left as known limits. Among them: checking a quota and tracking usage are separate steps, so concurrent requests can overrun a per-period limit, and `quota_limited_by` blocks at the limit whatever the plan's `after_quota_policy`.
+
+## Later
+
+Planned, not built. The first group is fleet roadmap task T13.
+
+- Subscription state on the assignment: trialing, active, read-only and suspended, with a trial end date.
+- Trial length, and the warning window before a trial ends, set per app.
+- `read_only?` and `writable?` on the plan owner. A trial past its end counts as read-only before any job runs.
+- A class method that expires finished trials, for a recurring job.
+- Monthly and annual prices per plan as Money in a currency, replacing the bare integer `price`.
+- Periods anchored to the billing date, next to the calendar ones.
+- A hook a payment gateway calls to assign or renew a plan when a payment is confirmed. The gateway itself waits on a decision (T16).
+
+From the audit:
+
+- An atomic "consume if within the limit" for per-period quotas, so concurrent requests can't overrun a limit.
+- Applying `after_quota_policy` (grace, warn) to `quota_limited_by` validations, not only to controller guards.
+- More than one `quota_limited_by` on the same model.
+- Failing loudly at boot when `default_plan` names a plan that isn't configured.
+- Dropping the unused `tiered_quota_states` warning columns, with a migration for existing apps.
 
 ## Contributing
 
