@@ -27,7 +27,7 @@ Tiered.configure do |config|
   config.plan :free do |free|
     free.name 'Free'
     free.description 'Perfect for getting started'
-    free.price 0
+    free.monthly_price 0
     free.price_string 'Free'
 
     # Example quotas - customize for your app
@@ -44,7 +44,8 @@ Tiered.configure do |config|
   # config.plan :plus do |plus|
   #   plus.name "Plus"
   #   plus.description "For growing teams"
-  #   plus.price 99
+  #   plus.monthly_price 99_00     # cents, or Money
+  #   plus.annual_price 990_00
   #   plus.price_string "$99/mo"
   #
   #   plus.quota :households, to: 3, per: nil, type: :persistent

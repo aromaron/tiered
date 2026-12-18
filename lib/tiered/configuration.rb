@@ -5,7 +5,7 @@ require 'active_support/core_ext/integer/time'
 module Tiered
   class Configuration
     attr_accessor :default_plan, :period_cycle, :plan_owner_resolver, :redirect_on_blocked_limit, :grace_period_days,
-                  :trial_plan, :trial_length, :trial_warning
+                  :trial_plan, :trial_length, :trial_warning, :currency
 
     def initialize
       @default_plan = :free
@@ -18,6 +18,9 @@ module Tiered
       @trial_plan = nil
       @trial_length = 30.days
       @trial_warning = 7.days
+      # Plan prices' currency; nil uses Money.default_currency (set by
+      # money-rails' initializer).
+      @currency = nil
       @plans = {}
     end
 

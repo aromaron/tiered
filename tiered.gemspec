@@ -33,6 +33,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency 'activemodel', '>= 8.1', '< 8.2'
   spec.add_dependency 'activerecord', '>= 8.1', '< 8.2'
   spec.add_dependency 'activesupport', '>= 8.1', '< 8.2'
+  spec.add_dependency 'money', '~> 7.0'
   spec.add_dependency 'railties', '>= 8.1', '< 8.2'
 
   spec.add_development_dependency 'minitest', '~> 5.0'

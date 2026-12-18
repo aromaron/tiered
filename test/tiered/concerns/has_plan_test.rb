@@ -84,7 +84,7 @@ module Tiered
         Tiered.configure do |config|
           config.plan :warn_only do |p|
             p.name 'Warn Only'
-            p.price 0
+            p.monthly_price 0
             p.quota :households, to: 1, type: :persistent, scope: lambda(&:households)
             p.after_quota_policy :just_warn
           end

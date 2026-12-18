@@ -17,8 +17,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A quota `scope:` may return a count instead of a relation.
 - Periods anchored to the billing date: `per: :billing_month` or `:billing_year`, or the same as `config.period_cycle`. They start on the day of the owner's `billing_anchor_at` and fall back to the calendar month or year until it is set. Checking and tracking share one owner-aware period lookup.
 
+- Monthly and annual prices per plan as Money (fleet decision D2): `monthly_price`, `annual_price`, `price_for(:monthly | :annual)`, `currency` and `free?`. Prices are given in cents or as Money; the currency is the plan's, else `config.currency`, else `Money.default_currency`. tiered now depends on the `money` gem (`~> 7.0`), the library `money-rails` wraps.
+
 ### Changed
+- `free_tier?` reads `free?`: a plan with an annual price only is no longer free.
 - `remove_plan!` keeps a read-only or suspended owner in that state, on the default plan, instead of deleting the row.
+
+### Deprecated
+- `plan.price`: use `plan.monthly_price`. It still sets and reads the monthly price in cents, and is removed in 0.5.
 
 ### Upgrade
 - New migration `add_subscription_state_to_tiered_assignments`. Existing apps run `bin/rails generate tiered:install --skip` and migrate; existing rows become `active`.
