@@ -4,6 +4,7 @@ module Tiered
   module Concerns
     module HasPlan
       extend ActiveSupport::Concern
+      include SubscriptionState
 
       included do
         has_many :tiered_assignments,
@@ -22,13 +23,34 @@ module Tiered
                  dependent: :destroy
       end
 
+      class_methods do
+        # Expires this owner type's finished trials, for a recurring job.
+        def expire_trials(now: Time.current)
+          Models::Assignment.where(plan_owner_type: polymorphic_name).then do |assignments|
+            assignments.trials_over(now).find_each.count { |assignment| assignment.expire_trial(now: now) }
+          end
+        end
+      end
+
       def current_plan
         @current_plan ||= Services::PlanResolver.resolve(self)
       end
 
       def reload(*)
-        @current_plan = nil
+        reset_tiered_cache
         super
+      end
+
+      def reset_tiered_cache
+        @current_plan = nil
+        @tiered_assignment = nil
+      end
+
+      # The owner's one assignment row, or nil on the default plan.
+      def tiered_assignment
+        return @tiered_assignment if defined?(@tiered_assignment) && @tiered_assignment
+
+        @tiered_assignment = Models::Assignment.find_by(plan_owner: self)
       end
 
       def plan_key
@@ -63,14 +85,27 @@ module Tiered
         result.percent_used
       end
 
+      # Changes the plan only; the subscription status stays as it is.
       def assign_plan!(plan_key, source: 'manual')
-        @current_plan = nil # Clear cache
+        reset_tiered_cache
         Services::PlanResolver.assign_plan!(self, plan_key, source: source)
       end
 
       def remove_plan!
-        @current_plan = nil # Clear cache
+        reset_tiered_cache
         Services::PlanResolver.remove_plan!(self)
+      end
+
+      # What would have to change before moving to that plan: each persistent
+      # quota whose current count is over the plan's limit, with the count.
+      def quota_overages_for(plan_key)
+        plan = PlanRegistry.find(plan_key) || raise(PlanNotFoundError, plan_key)
+        plan.quotas.each_with_object({}) do |(quota_key, quota_def), overages|
+          next unless quota_def[:type] == :persistent && quota_def[:scope]
+
+          result = Services::QuotaChecker.check(self, quota_key, plan: plan)
+          overages[quota_key] = result.current if result.current > result.limit
+        end
       end
 
       def free_tier?

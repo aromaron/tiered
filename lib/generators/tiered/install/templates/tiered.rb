@@ -8,6 +8,12 @@ Tiered.configure do |config|
   # Options: :calendar_month, :calendar_week, :calendar_day
   config.period_cycle = :calendar_month
 
+  # The trial: the plan it runs on (nil for the default plan), its length,
+  # and how close to the end trial_ending? turns true
+  # config.trial_plan = :plus
+  # config.trial_length = 30.days
+  # config.trial_warning = 7.days
+
   # Define how to resolve the plan owner from a controller
   # config.plan_owner_resolver = ->(controller) { controller.current_user }
 

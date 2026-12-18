@@ -22,13 +22,8 @@ def connect
 end
 
 connect
-ActiveRecord::Migration.verbose = false
-template_context = Object.new
-def template_context.uuid? = false
-Dir[File.expand_path('../../lib/generators/tiered/install/templates/migrations/*.rb', __dir__)].each do |path|
-  eval(ERB.new(File.read(path)).result(template_context.instance_eval { binding }), TOPLEVEL_BINDING, path) # rubocop:disable Security/Eval
-  Object.const_get(File.basename(path, '.rb').camelize).migrate(:up)
-end
+require_relative 'install_migrations'
+InstallMigrations.run
 ActiveRecord::Schema.define { create_table(:users) { |t| t.integer :items, default: 0 } }
 
 class User < ActiveRecord::Base

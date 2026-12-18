@@ -40,6 +40,11 @@ Metrics/BlockLength:
     - "**/*.gemspec"
     - "lib/tiered/concerns/quota_limited.rb"
 
+# A test class covers one feature end to end
+Metrics/ClassLength:
+  Exclude:
+    - "test/**/*"
+
 Metrics/AbcSize:
   Max: 50
 

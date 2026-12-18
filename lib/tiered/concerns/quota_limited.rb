@@ -50,7 +50,7 @@ module Tiered
               return if quota_def.nil? || quota_def[:to] == Float::INFINITY
 
               relation = instance_eval(&scope)
-              current = relation.respond_to?(:count) ? relation.count : 0
+              current = Services::QuotaChecker.count(relation)
               limit = quota_def[:to]
             else
               result = Services::QuotaChecker.check(owner, quota_key_sym)

@@ -1,8 +1,11 @@
 # frozen_string_literal: true
 
+require 'active_support/core_ext/integer/time'
+
 module Tiered
   class Configuration
-    attr_accessor :default_plan, :period_cycle, :plan_owner_resolver, :redirect_on_blocked_limit, :grace_period_days
+    attr_accessor :default_plan, :period_cycle, :plan_owner_resolver, :redirect_on_blocked_limit, :grace_period_days,
+                  :trial_plan, :trial_length, :trial_warning
 
     def initialize
       @default_plan = :free
@@ -10,6 +13,11 @@ module Tiered
       @plan_owner_resolver = nil
       @redirect_on_blocked_limit = nil
       @grace_period_days = 7
+      # The plan a trial runs on (nil: the default plan), how long it lasts,
+      # and how close to its end trial_ending? turns true.
+      @trial_plan = nil
+      @trial_length = 30.days
+      @trial_warning = 7.days
       @plans = {}
     end
 

@@ -11,8 +11,7 @@ require_relative 'tiered/services/plan_resolver'
 require_relative 'tiered/services/quota_checker'
 require_relative 'tiered/services/quota_enforcer'
 require_relative 'tiered/services/consumption_tracker'
-require_relative 'tiered/concerns/has_plan'
-require_relative 'tiered/concerns/quota_limited'
+require_relative 'tiered/services/subscription'
 require_relative 'tiered/rails/action_guards'
 require_relative 'tiered/rails/view_helpers'
 
@@ -29,6 +28,9 @@ elsif defined?(ActiveRecord)
   require_relative 'tiered/models/quota_state'
   require_relative 'tiered/models/usage'
 end
+require_relative 'tiered/concerns/subscription_state'
+require_relative 'tiered/concerns/has_plan'
+require_relative 'tiered/concerns/quota_limited'
 
 # Load Engine for Rails integration
 require_relative 'tiered/engine' if defined?(Rails)
@@ -44,5 +46,17 @@ module Tiered
     end
 
     attr_writer :configuration
+
+    # Expires every owner type's finished trials, for a recurring job.
+    def expire_trials(now: Time.current)
+      Models::Assignment.expire_trials(now: now)
+    end
+
+    # The hook a payment gateway calls when a payment is confirmed: activates
+    # or renews the plan, then publishes payment_confirmed.tiered with the
+    # owner, plan key, source, assignment and any details passed.
+    def payment_confirmed(plan_owner, plan_key:, source:, now: Time.current, **details)
+      Services::Subscription.payment_confirmed!(plan_owner, plan_key: plan_key, source: source, now: now, **details)
+    end
   end
 end
