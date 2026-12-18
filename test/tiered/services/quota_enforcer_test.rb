@@ -69,6 +69,45 @@ module Tiered
         refute_nil state
         refute_nil state.exceeded_at
       end
+
+      def exceed_plus_households
+        @user.assign_plan!(:plus)
+        4.times { |i| Household.new(user: @user, name: "Household #{i}").save(validate: false) }
+      end
+
+      def test_grace_period_blocks_after_it_ends
+        exceed_plus_households
+        QuotaEnforcer.enforce(@user, :households)
+
+        travel_to_time(8.days.from_now) do
+          refute_predicate QuotaEnforcer.enforce(@user, :households), :allowed?
+        end
+      end
+
+      def test_grace_period_restarts_after_dropping_back_under_the_limit
+        exceed_plus_households
+        QuotaEnforcer.enforce(@user, :households)
+        @user.households.last(2).each(&:destroy!) # 2 of 3: back under the limit
+
+        travel_to_time(30.days.from_now) do
+          assert_predicate QuotaEnforcer.enforce(@user, :households), :allowed?
+          Household.new(user: @user, name: 'Again').save(validate: false)
+          result = QuotaEnforcer.enforce(@user, :households)
+
+          assert_predicate result, :allowed?
+          assert_equal :grace_then_block, result.policy
+        end
+      end
+
+      def test_severity_is_blocked_once_grace_ends_without_another_enforce
+        exceed_plus_households
+        QuotaEnforcer.enforce(@user, :households)
+
+        assert_equal :grace, @user.quota_severity(:households)
+        travel_to_time(8.days.from_now) do
+          assert_equal :blocked, @user.quota_severity(:households)
+        end
+      end
     end
   end
 end

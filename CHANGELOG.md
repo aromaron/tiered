@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- Rows were keyed by the owner's `class.name`, while the `has_many` associations look rows up by the base class (`polymorphic_name`). For an STI owner (`Organization < Account`) the associations found nothing and `dependent: :destroy` left the rows behind. All lookups now go through the polymorphic association. **Upgrade note:** an app with STI plan owners must update `plan_owner_type` in `tiered_assignments`, `tiered_quota_states` and `tiered_usages` to the base class name.
+- A persistent quota set to `to: :unlimited` without a `scope:` raised `Scope required`, though the README's own example does this. It is now unlimited.
+- The grace period never reset. Once `exceeded_at` was set, a later overage (in another period, or after dropping back under the limit) was judged against the first one and blocked at once. Returning within the quota now clears the grace state.
+- `quota_severity` read `blocked_at`, which only the next `enforce` call set, so it reported `:grace` after the grace period had ended. Severity now compares against the grace end, in one place (`QuotaEnforcer.severity`) shared by `HasPlan` and the view helpers.
+- Concurrent first use in a period crashed with `RecordInvalid` or `RecordNotUnique` when two processes created the same `tiered_usages` row, and the same for the grace-period row. The loser now reads the winner's row. Covered by a test that forks processes against a file-backed SQLite database.
+- `current_plan` stayed cached after `reload`.
+- New installs get `tiered_usages.used` as `null: false`; `used = used + n` on a NULL gave NULL.
+
+### Changed
+- The test suite builds its tables from the install generator's migration templates, so it runs against the schema apps get.
 - `Tiered::Engine` was never defined: inside `module Tiered`, `Rails::Engine` resolved to the gem's own `Tiered::Rails` namespace. Host apps got no view helpers, no `tiered/` partials and no engine initializers. The engine now loads, so the view helpers (`tiered_quota_alert`, `tiered_quota_meter`, `quota_remaining`, `quota_percent_used`, `quota_severity`, `quota_message`, `plan_allows?`) are available in every host view. An app that defines helpers with the same names should check which one wins.
 
 ## [0.3.1] - 2026-05-28

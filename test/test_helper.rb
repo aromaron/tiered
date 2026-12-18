@@ -11,6 +11,7 @@ require 'rails'
 require 'active_record'
 require 'active_support'
 require 'tiered'
+require 'erb'
 
 # Load test support
 require_relative 'support/test_configuration_helper'
@@ -21,52 +22,18 @@ ActiveRecord::Base.establish_connection(
   database: ':memory:'
 )
 
-# Load migrations
+# Build the gem's tables from the install generator's own migration templates,
+# so the tests run against the schema host apps get.
+ActiveRecord::Migration.verbose = false
+template_context = Object.new
+def template_context.uuid? = false
+Dir[File.expand_path('../lib/generators/tiered/install/templates/migrations/*.rb', __dir__)].each do |path|
+  source = ERB.new(File.read(path)).result(template_context.instance_eval { binding })
+  eval(source, TOPLEVEL_BINDING, path) # rubocop:disable Security/Eval
+  Object.const_get(File.basename(path, '.rb').camelize).migrate(:up)
+end
+
 ActiveRecord::Schema.define do
-  create_table :tiered_assignments, force: true do |t|
-    t.references :plan_owner, polymorphic: true, null: false
-    t.string :plan_key, null: false
-    t.string :source, null: false
-    t.timestamps
-  end
-
-  add_index :tiered_assignments, %i[plan_owner_type plan_owner_id], unique: true
-  add_index :tiered_assignments, :plan_key
-
-  create_table :tiered_quota_states, force: true do |t|
-    t.references :plan_owner, polymorphic: true, null: false
-    t.string :quota_key, null: false
-    t.datetime :exceeded_at
-    t.datetime :blocked_at
-    t.decimal :last_warning_threshold
-    t.datetime :last_warning_at
-    t.json :metadata
-    t.timestamps
-  end
-
-  add_index :tiered_quota_states,
-            %i[plan_owner_type plan_owner_id quota_key],
-            unique: true,
-            name: 'index_tiered_quota_states_unique'
-  add_index :tiered_quota_states, %i[plan_owner_type plan_owner_id]
-
-  create_table :tiered_usages, force: true do |t|
-    t.references :plan_owner, polymorphic: true, null: false
-    t.string :quota_key, null: false
-    t.datetime :period_start, null: false
-    t.datetime :period_end
-    t.bigint :used, default: 0
-    t.datetime :last_used_at
-    t.timestamps
-  end
-
-  add_index :tiered_usages,
-            %i[plan_owner_type plan_owner_id quota_key period_start],
-            unique: true,
-            name: 'index_tiered_usages_unique'
-  add_index :tiered_usages, %i[plan_owner_type plan_owner_id]
-  add_index :tiered_usages, %i[period_start period_end]
-
   # Test model for plan owners
   create_table :users, force: true do |t|
     t.string :name
@@ -76,6 +43,19 @@ ActiveRecord::Schema.define do
   # Test model for quota-limited resources
   create_table :households, force: true do |t|
     t.references :user, null: false
+    t.string :name
+    t.timestamps
+  end
+
+  # An account with members as the plan owner (HSE-4), with STI subclasses
+  create_table :accounts, force: true do |t|
+    t.string :type
+    t.string :name
+    t.timestamps
+  end
+
+  create_table :members, force: true do |t|
+    t.references :account, null: false
     t.string :name
     t.timestamps
   end
@@ -96,6 +76,22 @@ class Household < ActiveRecord::Base
   quota_limited_by :households,
                    plan_owner: :user,
                    error_after_quota: ->(_household) { 'Household limit exceeded' }
+end
+
+class Account < ActiveRecord::Base
+  include Tiered::Concerns::HasPlan
+
+  has_many :members, dependent: :destroy
+end
+
+class Organization < Account; end
+
+class Member < ActiveRecord::Base
+  belongs_to :account
+
+  include Tiered::Concerns::QuotaLimited
+
+  quota_limited_by :members, plan_owner: :account
 end
 
 # Extend Minitest::Test with test helpers

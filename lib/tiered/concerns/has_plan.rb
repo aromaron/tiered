@@ -26,6 +26,11 @@ module Tiered
         @current_plan ||= Services::PlanResolver.resolve(self)
       end
 
+      def reload(*)
+        @current_plan = nil
+        super
+      end
+
       def plan_key
         current_plan&.key
       end
@@ -80,22 +85,7 @@ module Tiered
       end
 
       def quota_severity(quota_key)
-        result = Services::QuotaChecker.check(self, quota_key)
-        return :ok if result.within_quota? || result.unlimited?
-
-        policy = current_plan&.after_quota_policy || :block_usage
-
-        case policy
-        when :block_usage
-          :blocked
-        when :grace_then_block
-          quota_state = tiered_quota_states.find_by(quota_key: quota_key)
-          quota_state&.blocked? ? :blocked : :grace
-        when :just_warn
-          :warning
-        else
-          :warning
-        end
+        Services::QuotaEnforcer.severity(self, quota_key)
       end
 
       def quota_message(quota_key)

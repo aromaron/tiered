@@ -28,22 +28,15 @@ module Tiered
           quota_def = plan.quota_for(quota_key)
 
           unless quota_def
-            return Result.new(
-              allowed: true,
-              policy: :none,
-              quota_key: quota_key,
-              message: 'No quota defined'
-            )
+            return Result.new(allowed: true, policy: :none, quota_key: quota_key,
+                              message: 'No quota defined')
           end
 
           check_result = QuotaChecker.check(plan_owner, quota_key, plan: plan)
 
           if check_result.within_quota? || check_result.unlimited?
-            return Result.new(
-              allowed: true,
-              policy: plan.after_quota_policy,
-              quota_key: quota_key
-            )
+            clear_grace_period(plan_owner, quota_key)
+            return Result.new(allowed: true, policy: plan.after_quota_policy, quota_key: quota_key)
           end
 
           # Quota exceeded - apply policy
@@ -58,7 +51,7 @@ module Tiered
               quota_key: quota_key
             )
           when :grace_then_block
-            enforce_grace_period(plan_owner, quota_key, check_result, plan)
+            enforce_grace_period(plan_owner, quota_key, plan)
           when :just_warn
             Result.new(
               allowed: true,
@@ -71,51 +64,75 @@ module Tiered
           end
         end
 
+        # :ok, :warning, :grace or :blocked. Read-only: a grace period that has
+        # ended counts as blocked even before the next enforce call records it.
+        def severity(plan_owner, quota_key, plan: nil)
+          plan ||= PlanResolver.resolve(plan_owner)
+          result = QuotaChecker.check(plan_owner, quota_key, plan: plan)
+          return :ok if result.within_quota? || result.unlimited?
+
+          case plan.after_quota_policy || :block_usage
+          when :block_usage then :blocked
+          when :grace_then_block then grace_ended?(plan_owner, quota_key, plan) ? :blocked : :grace
+          else :warning
+          end
+        end
+
         private
 
-        def enforce_grace_period(plan_owner, quota_key, _check_result, plan)
-          grace_days = plan.grace_period_days || Tiered.configuration.grace_period_days || 7
+        def grace_days(plan)
+          plan.grace_period_days || Tiered.configuration.grace_period_days || 7
+        end
 
-          quota_state = Models::QuotaState.find_or_initialize_by(
-            plan_owner_type: plan_owner.class.name,
-            plan_owner_id: plan_owner.id,
-            quota_key: quota_key
-          )
+        def grace_ended?(plan_owner, quota_key, plan)
+          state = Models::QuotaState.find_by(plan_owner: plan_owner, quota_key: quota_key)
+          return false unless state&.exceeded_at
 
-          # Check if already in grace period
-          if quota_state.exceeded_at
-            grace_end = quota_state.exceeded_at + grace_days.days
-            if Time.current < grace_end
-              # Still in grace period
-              return Result.new(
-                allowed: true,
-                message: "In grace period until #{grace_end}",
-                policy: :grace_then_block,
-                quota_key: quota_key
-              )
-            else
-              # Grace period expired
-              quota_state.blocked_at ||= Time.current
-              quota_state.save!
-              return Result.new(
-                allowed: false,
-                message: "Grace period expired. Quota blocked for #{quota_key}",
-                policy: :grace_then_block,
-                quota_key: quota_key
-              )
-            end
+          state.blocked? || Time.current >= state.exceeded_at + grace_days(plan).days
+        end
+
+        # Back within the quota: the next overage starts a fresh grace period.
+        def clear_grace_period(plan_owner, quota_key)
+          states = Models::QuotaState.where(plan_owner: plan_owner, quota_key: quota_key)
+          states.delete_all if states.exists?
+        end
+
+        def enforce_grace_period(plan_owner, quota_key, plan)
+          quota_state = find_or_start_grace_period(plan_owner, quota_key)
+          grace_end = quota_state.exceeded_at + grace_days(plan).days
+
+          if quota_state.previously_new_record?
+            Result.new(
+              allowed: true,
+              message: "Grace period started. Quota will be blocked in #{grace_days(plan)} days",
+              policy: :grace_then_block,
+              quota_key: quota_key
+            )
+          elsif Time.current < grace_end
+            Result.new(
+              allowed: true,
+              message: "In grace period until #{grace_end}",
+              policy: :grace_then_block,
+              quota_key: quota_key
+            )
+          else
+            quota_state.update!(blocked_at: Time.current) unless quota_state.blocked?
+            Result.new(
+              allowed: false,
+              message: "Grace period expired. Quota blocked for #{quota_key}",
+              policy: :grace_then_block,
+              quota_key: quota_key
+            )
           end
+        end
 
-          # First time exceeding - start grace period
-          quota_state.exceeded_at = Time.current
-          quota_state.save!
-
-          Result.new(
-            allowed: true,
-            message: "Grace period started. Quota will be blocked in #{grace_days} days",
-            policy: :grace_then_block,
-            quota_key: quota_key
-          )
+        # Same race as the first usage row: the loser reads the winner's row.
+        def find_or_start_grace_period(plan_owner, quota_key)
+          Models::QuotaState.find_or_create_by!(plan_owner: plan_owner, quota_key: quota_key) do |state|
+            state.exceeded_at = Time.current
+          end
+        rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
+          Models::QuotaState.find_by!(plan_owner: plan_owner, quota_key: quota_key)
         end
       end
     end

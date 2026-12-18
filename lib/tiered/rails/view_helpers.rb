@@ -44,27 +44,7 @@ module Tiered
       end
 
       def quota_severity(quota, plan_owner:)
-        result = Services::QuotaChecker.check(plan_owner, quota)
-        return :ok if result.within_quota? || result.unlimited?
-
-        plan = Services::PlanResolver.resolve(plan_owner)
-        policy = plan&.after_quota_policy || :block_usage
-
-        case policy
-        when :block_usage
-          :blocked
-        when :grace_then_block
-          quota_state = Models::QuotaState.find_by(
-            plan_owner_type: plan_owner.class.name,
-            plan_owner_id: plan_owner.id,
-            quota_key: quota
-          )
-          quota_state&.blocked? ? :blocked : :grace
-        when :just_warn
-          :warning
-        else
-          :warning
-        end
+        Services::QuotaEnforcer.severity(plan_owner, quota)
       end
 
       def quota_message(quota, plan_owner:)

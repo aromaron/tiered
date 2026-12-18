@@ -69,10 +69,17 @@ module Tiered
 
         private
 
+        def unlimited_result(quota_key)
+          Result.new(within_quota: true, current: 0, limit: Float::INFINITY, quota_key: quota_key,
+                     quota_type: :persistent)
+        end
+
         def check_persistent_quota(plan_owner, quota_key, quota_def, _plan)
           limit = quota_def[:to]
 
           scope = quota_def[:scope]
+          return unlimited_result(quota_key) if limit == Float::INFINITY && scope.nil?
+
           unless scope
             raise Error, "Scope required for persistent quota #{quota_key}. Provide a scope in plan definition."
           end
@@ -96,12 +103,7 @@ module Tiered
           period_type = quota_def[:per] || Tiered.configuration.period_cycle
           period = PeriodCalculator.calculate(period_type)
 
-          usage = Models::Usage.find_by(
-            plan_owner_type: plan_owner.class.name,
-            plan_owner_id: plan_owner.id,
-            quota_key: quota_key,
-            period_start: period[:start]
-          )
+          usage = Models::Usage.find_by(plan_owner: plan_owner, quota_key: quota_key, period_start: period[:start])
 
           current = usage&.used || 0
           within_quota = current < limit
