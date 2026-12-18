@@ -73,5 +73,19 @@ module Tiered
                      Services::QuotaEnforcer.enforce(@user, :households).message
       end
     end
+
+    def test_grace_end_date_needs_no_host_date_formats
+      @user.assign_plan!(:plus)
+      3.times { |i| Household.new(user: @user, name: "Extra #{i}").save(validate: false) }
+      Services::QuotaEnforcer.enforce(@user, :households)
+      grace_end = Models::QuotaState.last.exceeded_at + 7.days
+
+      I18n.with_locale(:'es-MX') do
+        assert_equal I18n.t('tiered.messages.grace_until', date: grace_end.strftime('%d/%m/%Y')),
+                     Services::QuotaEnforcer.enforce(@user, :households).message
+      end
+      assert_equal "In grace period until #{grace_end.strftime('%B %-d, %Y')}",
+                   Services::QuotaEnforcer.enforce(@user, :households).message
+    end
   end
 end

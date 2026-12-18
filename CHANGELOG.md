@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-17
+
+### Fixed
+- A second `enforce` call inside a grace period raised `I18n::MissingTranslationData` in `es-MX` when the host app had no `rails-i18n`, because the end date used the host's `:long` date format. The gem now formats that date itself (`tiered.messages.grace_until_date_format`): "December 25, 2026" in English, numeric `25/12/2026` in Spanish.
+- 0.3.2 changed the `:just_warn` message to "Warning: Quota exceeded for …". It is back to the quota check's message ("Quota exceeded: 1/1"), as in 0.3.1.
+- The README's Pro plan example had a persistent quota without a `scope:`, which raises.
+
+### Changed
+- 0.3.2's note that English text was unchanged missed one message: when a plan has no quota for a key, the enforcer's message reads "No quota defined for <quota>" instead of "No quota defined".
+
 ## [0.3.2] - 2026-12-17
 
 The audit release (fleet roadmap task T12). Every finding, including what is written down rather than fixed, is in [docs/audit.md](docs/audit.md).

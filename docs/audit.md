@@ -18,6 +18,7 @@ Fleet roadmap task T12, December 2026. Every service, concern, model, view helpe
 | Every quota, limit and grace message was hardcoded English. They now go through I18n, with `en` and `es-MX`. | [#11](https://github.com/aromaron/tiered/pull/11) |
 | `version.rb` said 0.3.0 while the changelog's latest entry was 0.3.1, which was never tagged. | 0.3.2 release |
 | The gemspec claimed Ruby 3.0+ and Rails 7.0+, neither of them tested. | 0.3.2 release: Ruby 3.3+, Rails 8.1 |
+| In `es-MX` without `rails-i18n`, the in-grace message raised, because it localized the date with the host's `:long` format. Found after 0.3.2 was tagged. The gem now carries its own date format. | 0.3.3 |
 | A GitHub Actions workflow and a PR template, against fleet rule CHK-1 and the owner's PR format. | [#8](https://github.com/aromaron/tiered/pull/8) |
 | The README installed tag `v0.1.0`, and kept sections on private-gem CI and Railway that don't apply to the fleet (HST-1). | 0.3.2 release |
 
@@ -51,5 +52,6 @@ Each of these is either a design limit or needs a feature or a data migration, s
 - **Periods follow the app's time zone.** Period starts are computed from `Time.current`, so changing `config.time_zone` moves the boundary and splits that period's usage. Fleet apps all use `America/Mexico_City` (TMZ-1).
 - **`price` is a bare integer with no currency.** T13 replaces it with Money (D2).
 - **The view helpers are now global.** With the engine fixed, `quota_remaining`, `quota_severity`, `quota_message` and `plan_allows?` are in every host view. An app helper with the same name may clash.
+- **Only `en` and `es-MX` ship.** An app whose locale is plain `es` gets "Translation missing" for the gem's messages unless it falls back to `es-MX` or adds its own `es` keys.
 - **Tested only on Ruby 4.0, Rails 8.1 and SQLite.**
 - **GitHub Actions is still enabled in the repo settings.** No workflow is left, so nothing runs.
