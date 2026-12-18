@@ -4,7 +4,7 @@ Define and enforce pricing plan limits in your Rails application. Tiered helps y
 
 Early-stage gem extracted from a personal project. API may change before 1.0 — pin to a tag if you need stability.
 
-Requires Ruby 3.3 or later and Rails 8.1. Tested on SQLite.
+Requires Ruby 3.3 or later and Rails 8.1, and depends on the `money` gem. Tested on SQLite.
 
 Inspired by [pricing_plans](https://github.com/rameerez/pricing_plans) by @rameerez.
 
@@ -56,7 +56,7 @@ Tiered.configure do |config|
   config.plan :free do |plan|
     plan.name "Free"
     plan.description "Perfect for getting started"
-    plan.price 0
+    plan.monthly_price 0
     plan.price_string "Free"
     
     # Persistent quotas (counted resources)
@@ -81,7 +81,8 @@ Tiered.configure do |config|
   config.plan :pro do |plan|
     plan.name "Pro"
     plan.description "For growing teams"
-    plan.price 2900  # $29.00 in cents
+    plan.monthly_price 29_00   # in cents, or Money.new(29_00, "USD")
+    plan.annual_price 290_00
     plan.price_string "$29/mo"
     
     plan.quota :projects, to: :unlimited, type: :persistent
@@ -100,6 +101,23 @@ end
 ```
 
 ## Usage
+
+### Prices
+
+Each plan has a monthly price and, optionally, an annual one, given in the currency's minor unit (cents) or as Money, and read back as [Money](https://github.com/RubyMoney/money) (fleet decision D2):
+
+```ruby
+plan.monthly_price 800_00
+plan.annual_price 8_000_00
+plan.currency "MXN"          # optional: else config.currency, else Money.default_currency
+
+plan.monthly_price           # => #<Money 800.00 MXN>
+plan.price_for(:annual)      # => #<Money 8000.00 MXN>; nil when the plan has no annual price
+plan.monthly_price.format    # format in views, in the current locale
+plan.free?                   # no monthly or annual price
+```
+
+An app with `money-rails` sets the default currency once in its initializer, and tiered uses it. Reading a price without any currency raises `Tiered::ConfigurationError`. `plan.price` still sets and reads the monthly price in cents, with a deprecation warning, and goes away in 0.5.
 
 ### Adding to Your User Model
 
@@ -437,14 +455,13 @@ To release, bump `lib/tiered/version.rb`, run `bundle install` so `Gemfile.lock`
 
 ## Later
 
-Planned, not built. The first group is the rest of fleet roadmap task T13.
+Planned, not built.
 
-- Monthly and annual prices per plan as Money in a currency, replacing the bare integer `price`.
-
-Not in T13:
+Left out of fleet roadmap task T13:
 
 - The payment gateway itself (T16): payment records, a paid-through date and what happens when a renewal fails.
 - Controller guards that refuse writes for a read-only owner. Apps check `read_only?` themselves for now.
+- Removing the deprecated `plan.price` (0.5), and moving `price_string` to formatted Money or the app's locale files.
 
 From the audit:
 

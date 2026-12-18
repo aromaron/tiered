@@ -1,9 +1,14 @@
 # frozen_string_literal: true
 
+require 'money'
+require 'active_support'
+require 'active_support/deprecation'
+
 require_relative 'tiered/version'
 require_relative 'tiered/errors'
 require_relative 'tiered/messages'
 require_relative 'tiered/configuration'
+require_relative 'tiered/plan_pricing'
 require_relative 'tiered/plan_definition'
 require_relative 'tiered/plan_registry'
 require_relative 'tiered/services/period_calculator'
@@ -46,6 +51,10 @@ module Tiered
     end
 
     attr_writer :configuration
+
+    def deprecator
+      @deprecator ||= ActiveSupport::Deprecation.new('0.5', 'tiered')
+    end
 
     # Expires every owner type's finished trials, for a recurring job.
     def expire_trials(now: Time.current)

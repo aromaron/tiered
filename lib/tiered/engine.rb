@@ -8,6 +8,10 @@ module Tiered
         require_relative '../generators/tiered/install/install_generator'
       end
 
+      initializer 'tiered.deprecator' do |app|
+        app.deprecators[:tiered] = Tiered.deprecator
+      end
+
       initializer 'tiered.view_helpers' do
         ActiveSupport.on_load(:action_view) do
           include Tiered::Rails::ViewHelpers

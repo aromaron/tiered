@@ -109,10 +109,7 @@ module Tiered
       end
 
       def free_tier?
-        plan = current_plan
-        return false unless plan
-
-        plan.price.zero?
+        current_plan&.free? || false
       end
 
       def paid_tier?

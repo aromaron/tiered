@@ -44,7 +44,7 @@ module Tiered
         Tiered.configure do |config|
           config.plan :unlimited_plan do |p|
             p.name 'Unlimited'
-            p.price 0
+            p.monthly_price 0
             p.quota :households, to: :unlimited, type: :persistent, scope: lambda(&:households)
           end
         end
