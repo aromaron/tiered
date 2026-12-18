@@ -5,7 +5,8 @@ Tiered.configure do |config|
   config.default_plan = :free
 
   # Set the period cycle for per-period quotas
-  # Options: :calendar_month, :calendar_week, :calendar_day
+  # Options: :calendar_month, :calendar_week, :calendar_day,
+  # :billing_month, :billing_year (anchored to the owner's billing date)
   config.period_cycle = :calendar_month
 
   # The trial: the plan it runs on (nil for the default plan), its length,

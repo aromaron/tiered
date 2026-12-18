@@ -38,7 +38,8 @@ Tiered.configure do |config|
   # Default plan for new users
   config.default_plan = :free
   
-  # Period cycle for per-period quotas (:calendar_month, :calendar_week, :calendar_day)
+  # Period cycle for per-period quotas (:calendar_month, :calendar_week, :calendar_day,
+  # or :billing_month / :billing_year, anchored to the owner's billing date)
   config.period_cycle = :calendar_month
   
   # How to resolve plan owner from controllers
@@ -334,6 +335,14 @@ Usage limits that reset each period (e.g., API calls, uploads).
 plan.quota :api_calls, to: 1000, type: :per_period
 ```
 
+Periods follow `per:` on the quota, else `config.period_cycle`: `:calendar_month`, `:calendar_week`, `:calendar_day`, or one anchored to the owner's billing date, `:billing_month` or `:billing_year`.
+
+```ruby
+plan.quota :exports, to: 50, per: :billing_month, type: :per_period
+```
+
+A billing period starts at midnight (in `Time.zone`) on the day of `billing_anchor_at`, which the owner's first `activate_plan!` or `Tiered.payment_confirmed` sets. An anchor on the 31st starts on the last day of shorter months. An owner with no anchor yet, such as one on a trial, counts by calendar month or year until it has one.
+
 ## After-Quota Policies
 
 Control behavior when quotas are exceeded:
@@ -431,7 +440,6 @@ To release, bump `lib/tiered/version.rb`, run `bundle install` so `Gemfile.lock`
 Planned, not built. The first group is the rest of fleet roadmap task T13.
 
 - Monthly and annual prices per plan as Money in a currency, replacing the bare integer `price`.
-- Periods anchored to the billing date, next to the calendar ones.
 
 Not in T13:
 
