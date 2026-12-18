@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Runs every check locally; nothing runs on GitHub (fleet standard CHK-1).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+bundle exec rubocop
+bundle exec rake test
