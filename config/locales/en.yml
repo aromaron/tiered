@@ -1,0 +1,17 @@
+en:
+  activerecord:
+    errors:
+      messages:
+        quota_exceeded: "Quota limit exceeded for %{quota}: %{current}/%{limit}"
+  tiered:
+    messages:
+      no_quota: "No quota defined for %{quota}"
+      quota_exceeded: "Quota exceeded: %{current}/%{limit}"
+      period_quota_exceeded: "Period quota exceeded: %{current}/%{limit}"
+      quota_exceeded_for: "Quota exceeded for %{quota}"
+      quota_warning: "Warning: Quota exceeded for %{quota}"
+      grace_started:
+        one: "Grace period started. Quota will be blocked in %{count} day"
+        other: "Grace period started. Quota will be blocked in %{count} days"
+      grace_until: "In grace period until %{date}"
+      grace_expired: "Grace period expired. Quota blocked for %{quota}"

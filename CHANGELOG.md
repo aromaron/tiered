@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New installs get `tiered_usages.used` as `null: false`; `used = used + n` on a NULL gave NULL.
 
 ### Changed
+- Every user-facing message goes through I18n, under `tiered.messages.*`, with `en` and `es-MX` shipped in `config/locales/`. The engine loads them. English text is unchanged, except that the grace-period end date is now shown with `I18n.l(date, format: :long)` instead of `Time#to_s`. Quota names can be translated under `tiered.quotas.<quota_key>`.
+- The default `quota_limited_by` error is `errors.add(:base, :quota_exceeded, quota:, current:, limit:)`, found through the usual Active Record lookup (`activerecord.errors.messages.quota_exceeded`), so an app can override it per model. `error_after_quota:` still wins and now also accepts a Symbol.
 - The test suite builds its tables from the install generator's migration templates, so it runs against the schema apps get.
 - `Tiered::Engine` was never defined: inside `module Tiered`, `Rails::Engine` resolved to the gem's own `Tiered::Rails` namespace. Host apps got no view helpers, no `tiered/` partials and no engine initializers. The engine now loads, so the view helpers (`tiered_quota_alert`, `tiered_quota_meter`, `quota_remaining`, `quota_percent_used`, `quota_severity`, `quota_message`, `plan_allows?`) are available in every host view. An app that defines helpers with the same names should check which one wins.
 

@@ -92,7 +92,7 @@ module Tiered
         result = Services::QuotaChecker.check(self, quota_key)
         return '' if result.within_quota? || result.unlimited?
 
-        result.message || "Quota exceeded for #{quota_key}"
+        result.message || Messages.t(:quota_exceeded_for, quota: Messages.quota_name(quota_key))
       end
     end
   end

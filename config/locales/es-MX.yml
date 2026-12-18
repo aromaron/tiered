@@ -1,0 +1,17 @@
+es-MX:
+  activerecord:
+    errors:
+      messages:
+        quota_exceeded: "Llegaste al límite de %{quota}: %{current} de %{limit}"
+  tiered:
+    messages:
+      no_quota: "No hay un límite definido para %{quota}"
+      quota_exceeded: "Llegaste al límite: %{current} de %{limit}"
+      period_quota_exceeded: "Llegaste al límite de este periodo: %{current} de %{limit}"
+      quota_exceeded_for: "Llegaste al límite de %{quota}"
+      quota_warning: "Aviso: llegaste al límite de %{quota}"
+      grace_started:
+        one: "Llegaste al límite. Se bloqueará en %{count} día"
+        other: "Llegaste al límite. Se bloqueará en %{count} días"
+      grace_until: "Puedes seguir usándolo hasta el %{date}"
+      grace_expired: "Se acabó el periodo de gracia. Ya no puedes agregar más %{quota}"

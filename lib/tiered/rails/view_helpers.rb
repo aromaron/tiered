@@ -51,7 +51,7 @@ module Tiered
         result = Services::QuotaChecker.check(plan_owner, quota)
         return '' if result.within_quota? || result.unlimited?
 
-        result.message || "Quota exceeded for #{quota}"
+        result.message || Messages.t(:quota_exceeded_for, quota: Messages.quota_name(quota))
       end
 
       def plan_allows?(feature_key, value, plan_owner:)

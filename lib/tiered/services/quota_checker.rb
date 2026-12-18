@@ -54,7 +54,7 @@ module Tiered
               limit: Float::INFINITY,
               quota_key: quota_key,
               quota_type: :none,
-              message: "No quota defined for #{quota_key}"
+              message: Messages.t(:no_quota, quota: Messages.quota_name(quota_key))
             )
           end
 
@@ -94,7 +94,7 @@ module Tiered
             limit: limit,
             quota_key: quota_key,
             quota_type: :persistent,
-            message: within_quota ? nil : "Quota exceeded: #{current}/#{limit}"
+            message: within_quota ? nil : Messages.t(:quota_exceeded, current: current, limit: limit)
           )
         end
 
@@ -114,7 +114,7 @@ module Tiered
             limit: limit,
             quota_key: quota_key,
             quota_type: :per_period,
-            message: within_quota ? nil : "Period quota exceeded: #{current}/#{limit}"
+            message: within_quota ? nil : Messages.t(:period_quota_exceeded, current: current, limit: limit)
           )
         end
       end

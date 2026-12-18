@@ -29,7 +29,7 @@ module Tiered
 
           unless quota_def
             return Result.new(allowed: true, policy: :none, quota_key: quota_key,
-                              message: 'No quota defined')
+                              message: Messages.t(:no_quota, quota: Messages.quota_name(quota_key)))
           end
 
           check_result = QuotaChecker.check(plan_owner, quota_key, plan: plan)
@@ -46,7 +46,7 @@ module Tiered
           when :block_usage
             Result.new(
               allowed: false,
-              message: check_result.message || "Quota exceeded for #{quota_key}",
+              message: check_result.message || Messages.t(:quota_exceeded_for, quota: Messages.quota_name(quota_key)),
               policy: policy,
               quota_key: quota_key
             )
@@ -55,7 +55,7 @@ module Tiered
           when :just_warn
             Result.new(
               allowed: true,
-              message: check_result.message || "Warning: Quota exceeded for #{quota_key}",
+              message: Messages.t(:quota_warning, quota: Messages.quota_name(quota_key)),
               policy: policy,
               quota_key: quota_key
             )
@@ -104,14 +104,14 @@ module Tiered
           if quota_state.previously_new_record?
             Result.new(
               allowed: true,
-              message: "Grace period started. Quota will be blocked in #{grace_days(plan)} days",
+              message: Messages.t(:grace_started, count: grace_days(plan)),
               policy: :grace_then_block,
               quota_key: quota_key
             )
           elsif Time.current < grace_end
             Result.new(
               allowed: true,
-              message: "In grace period until #{grace_end}",
+              message: Messages.t(:grace_until, date: I18n.l(grace_end.to_date, format: :long)),
               policy: :grace_then_block,
               quota_key: quota_key
             )
@@ -119,7 +119,7 @@ module Tiered
             quota_state.update!(blocked_at: Time.current) unless quota_state.blocked?
             Result.new(
               allowed: false,
-              message: "Grace period expired. Quota blocked for #{quota_key}",
+              message: Messages.t(:grace_expired, quota: Messages.quota_name(quota_key)),
               policy: :grace_then_block,
               quota_key: quota_key
             )

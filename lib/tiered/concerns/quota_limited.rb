@@ -47,38 +47,23 @@ module Tiered
 
             if scope
               quota_def = owner.current_plan&.quota_for(quota_key_sym)
-              return unless quota_def
-
-              limit = quota_def[:to]
-              return if limit == Float::INFINITY
+              return if quota_def.nil? || quota_def[:to] == Float::INFINITY
 
               relation = instance_eval(&scope)
               current = relation.respond_to?(:count) ? relation.count : 0
-
-              return if current < limit
-
-              error_message = if error_after_quota.is_a?(Proc)
-                                instance_eval(&error_after_quota)
-                              elsif error_after_quota
-                                error_after_quota
-                              else
-                                "Quota limit exceeded for #{quota_key_sym}: #{current}/#{limit}"
-                              end
-
+              limit = quota_def[:to]
             else
               result = Services::QuotaChecker.check(owner, quota_key_sym)
-              return if result.within_quota? || result.unlimited?
+              return if result.unlimited?
 
-              error_message = if error_after_quota.is_a?(Proc)
-                                instance_eval(&error_after_quota)
-                              elsif error_after_quota
-                                error_after_quota
-                              else
-                                "Quota limit exceeded for #{quota_key_sym}: #{result.current}/#{result.limit}"
-                              end
-
+              current = result.current
+              limit = result.limit
             end
-            errors.add(:base, error_message)
+            return if current < limit
+
+            message = error_after_quota.is_a?(Proc) ? instance_eval(&error_after_quota) : error_after_quota
+            errors.add(:base, message || :quota_exceeded,
+                       quota: Messages.quota_name(quota_key_sym), current: current, limit: limit)
           end
         end
       end
