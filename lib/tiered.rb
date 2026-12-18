@@ -2,6 +2,7 @@
 
 require_relative 'tiered/version'
 require_relative 'tiered/errors'
+require_relative 'tiered/messages'
 require_relative 'tiered/configuration'
 require_relative 'tiered/plan_definition'
 require_relative 'tiered/plan_registry'

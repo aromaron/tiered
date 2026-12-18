@@ -13,6 +13,11 @@ require 'active_support'
 require 'tiered'
 require 'erb'
 
+# Unit tests boot no app, so load the gem's locale files the way the engine does.
+I18n.load_path += Dir[File.expand_path('../config/locales/*.yml', __dir__)]
+I18n.available_locales = %i[en es-MX]
+I18n.enforce_available_locales = true
+
 # Load test support
 require_relative 'support/test_configuration_helper'
 

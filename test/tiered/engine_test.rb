@@ -30,5 +30,9 @@ module Tiered
       assert_includes booted['partial_html'], 'tiered-quota-alert--blocked'
       assert_includes booted['partial_html'], 'Limit reached'
     end
+
+    def test_gem_locales_load_in_the_host_app
+      assert_equal %w[en.yml es-MX.yml], booted['tiered_locale_files']
+    end
   end
 end

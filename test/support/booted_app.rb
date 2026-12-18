@@ -32,5 +32,5 @@ puts JSON.generate(
   engine_defined: defined?(Tiered::Engine) == 'constant',
   helpers_in_views: ActionView::Base.include?(Tiered::Rails::ViewHelpers),
   partial_html: html,
-  tiered_locale_files: I18n.load_path.map(&:to_s).grep(%r{/config/locales/}).map { File.basename(_1) }.sort
+  tiered_locale_files: I18n.load_path.map(&:to_s).grep(%r{tiered[^/]*/config/locales/}).map { File.basename(_1) }.sort
 )
