@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `quota_overages_for(plan_key)`: the persistent quotas an owner is over on another plan.
 - Status labels under `tiered.statuses.*` in `en` and `es-MX`, and `PlanDefinition#human_name` from `tiered.plans.<plan_key>`.
 - A quota `scope:` may return a count instead of a relation.
+- Periods anchored to the billing date: `per: :billing_month` or `:billing_year`, or the same as `config.period_cycle`. They start on the day of the owner's `billing_anchor_at` and fall back to the calendar month or year until it is set. Checking and tracking share one owner-aware period lookup.
 
 ### Changed
 - `remove_plan!` keeps a read-only or suspended owner in that state, on the default plan, instead of deleting the row.

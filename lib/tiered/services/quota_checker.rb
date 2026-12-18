@@ -108,7 +108,7 @@ module Tiered
         def check_period_quota(plan_owner, quota_key, quota_def, _plan)
           limit = quota_def[:to]
           period_type = quota_def[:per] || Tiered.configuration.period_cycle
-          period = PeriodCalculator.calculate(period_type)
+          period = PeriodCalculator.for_owner(plan_owner, period_type)
 
           usage = Models::Usage.find_by(plan_owner: plan_owner, quota_key: quota_key, period_start: period[:start])
 
