@@ -16,4 +16,5 @@ subscription state (fleet decision D4, rule PLN-1). Extracted from RumiPay.
 - `version.rb`, `Gemfile.lock`, the top CHANGELOG entry, the README install
   tag and the git tag must agree on every release.
 - Audit findings and known limits live in `docs/audit.md`; planned features
-  go in the README's "Later" list.
+  go in `docs/later.md`, and an item leaves it when it ships. Upgrade steps
+  go in the CHANGELOG entry's "Upgrading" note, not the README.

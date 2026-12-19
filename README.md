@@ -13,7 +13,7 @@ Inspired by [pricing_plans](https://github.com/rameerez/pricing_plans) by @ramee
 Install from GitHub, pinned to a tag:
 
 ```ruby
-gem 'tiered', git: 'https://github.com/aromaron/tiered.git', tag: 'v0.4.1'
+gem 'tiered', git: 'https://github.com/aromaron/tiered.git', tag: 'v0.4.2'
 ```
 
 Then execute:
@@ -323,17 +323,6 @@ ActiveSupport::Notifications.subscribe("payment_confirmed.tiered") do |event|
 end
 ```
 
-### Upgrading from 0.3
-
-0.4 adds columns to `tiered_assignments`. Generate only the new migration, then migrate:
-
-```bash
-bin/rails generate tiered:upgrade
-bin/rails db:migrate
-```
-
-Existing rows become `active`.
-
 ## Quota Types
 
 ### Persistent Quotas
@@ -451,25 +440,7 @@ To release, bump `lib/tiered/version.rb`, run `bundle install` so `Gemfile.lock`
 
 ## Known Limits
 
-[docs/audit.md](docs/audit.md) lists what the 0.3 audit fixed and what it left as known limits. Among them: checking a quota and tracking usage are separate steps, so concurrent requests can overrun a per-period limit, and `quota_limited_by` blocks at the limit whatever the plan's `after_quota_policy`.
-
-## Later
-
-Planned, not built.
-
-Left out of fleet roadmap task T13:
-
-- The payment gateway itself (T16): payment records, a paid-through date and what happens when a renewal fails.
-- Controller guards that refuse writes for a read-only owner. Apps check `read_only?` themselves for now.
-- Removing the deprecated `plan.price` (0.5), and moving `price_string` to formatted Money or the app's locale files.
-
-From the audit:
-
-- An atomic "consume if within the limit" for per-period quotas, so concurrent requests can't overrun a limit.
-- Applying `after_quota_policy` (grace, warn) to `quota_limited_by` validations, not only to controller guards.
-- More than one `quota_limited_by` on the same model.
-- Failing loudly at boot when `default_plan` names a plan that isn't configured.
-- Dropping the unused `tiered_quota_states` warning columns, with a migration for existing apps.
+[docs/audit.md](docs/audit.md) lists what the 0.3 audit fixed and what it left as known limits. Among them: checking a quota and tracking usage are separate steps, so concurrent requests can overrun a per-period limit, and `quota_limited_by` blocks at the limit whatever the plan's `after_quota_policy`. Planned work is in [docs/later.md](docs/later.md).
 
 ## Contributing
 
