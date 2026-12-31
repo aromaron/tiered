@@ -19,7 +19,8 @@ module Tiered
       @config.plan :test_plan do |plan|
         plan.name 'Test Plan'
         plan.description 'A test plan'
-        plan.price 10
+        plan.currency 'MXN'
+        plan.monthly_price 10
       end
 
       plan = @config.find_plan(:test_plan)
@@ -28,7 +29,7 @@ module Tiered
       assert_equal :test_plan, plan.key
       assert_equal 'Test Plan', plan.name
       assert_equal 'A test plan', plan.description
-      assert_equal 10, plan.price
+      assert_equal 10, plan.monthly_price.cents
     end
 
     def test_quota_definition

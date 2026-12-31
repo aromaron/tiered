@@ -5,8 +5,15 @@ Tiered.configure do |config|
   config.default_plan = :free
 
   # Set the period cycle for per-period quotas
-  # Options: :calendar_month, :calendar_week, :calendar_day
+  # Options: :calendar_month, :calendar_week, :calendar_day,
+  # :billing_month, :billing_year (anchored to the owner's billing date)
   config.period_cycle = :calendar_month
+
+  # The trial: the plan it runs on (nil for the default plan), its length,
+  # and how close to the end trial_ending? turns true
+  # config.trial_plan = :plus
+  # config.trial_length = 30.days
+  # config.trial_warning = 7.days
 
   # Define how to resolve the plan owner from a controller
   # config.plan_owner_resolver = ->(controller) { controller.current_user }
@@ -20,7 +27,7 @@ Tiered.configure do |config|
   config.plan :free do |free|
     free.name 'Free'
     free.description 'Perfect for getting started'
-    free.price 0
+    free.monthly_price 0
     free.price_string 'Free'
 
     # Example quotas - customize for your app
@@ -37,7 +44,8 @@ Tiered.configure do |config|
   # config.plan :plus do |plus|
   #   plus.name "Plus"
   #   plus.description "For growing teams"
-  #   plus.price 99
+  #   plus.monthly_price 99_00     # cents, or Money
+  #   plus.annual_price 990_00
   #   plus.price_string "$99/mo"
   #
   #   plus.quota :households, to: 3, per: nil, type: :persistent

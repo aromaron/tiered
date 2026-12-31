@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-18
+
+Subscription state, trials, Money prices and billing periods.
+
+### Added
+- Subscription state on the assignment: `trialing`, `active`, `read_only` or `suspended`, a string-backed enum with a trial end, a requested plan and a billing anchor. Plan owners get `start_trial!`, `on_trial?`, `trial_over?`, `trial_days_left`, `trial_ending?`, `read_only?`, `writable?`, `request_plan!`, `activate_plan!`, `suspend_plan!`, `change_trial_end!`, `expire_trial!` and `subscription_status`. An owner without an assignment is active.
+- Trial plan, length and warning window per app: `config.trial_plan`, `config.trial_length` (30 days), `config.trial_warning` (7 days).
+- `Owner.expire_trials` and `Tiered.expire_trials`, for a recurring job. `read_only?` already counts a trial past its end.
+- `Tiered.payment_confirmed`, the hook a payment gateway calls: it activates or renews the plan and publishes `payment_confirmed.tiered`.
+- `quota_overages_for(plan_key)`: the persistent quotas an owner is over on another plan.
+- Status labels under `tiered.statuses.*` in `en` and `es-MX`, and `PlanDefinition#human_name` from `tiered.plans.<plan_key>`.
+- A quota `scope:` may return a count instead of a relation.
+- Periods anchored to the billing date: `per: :billing_month` or `:billing_year`, or the same as `config.period_cycle`. They start on the day of the owner's `billing_anchor_at` and fall back to the calendar month or year until it is set. Checking and tracking share one owner-aware period lookup.
+
+- Monthly and annual prices per plan as Money: `monthly_price`, `annual_price`, `price_for(:monthly | :annual)`, `currency` and `free?`. Prices are given in cents or as Money; the currency is the plan's, else `config.currency`, else `Money.default_currency`. tiered now depends on the `money` gem (`~> 7.0`), the library `money-rails` wraps.
+
+### Changed
+- `free_tier?` reads `free?`: a plan with an annual price only is no longer free.
+- `remove_plan!` keeps a read-only or suspended owner in that state, on the default plan, instead of deleting the row.
+
+### Deprecated
+- `plan.price`: use `plan.monthly_price`. It still sets and reads the monthly price in cents, and is removed in 0.5.
+
+### Upgrade
+- New migration `add_subscription_state_to_tiered_assignments`. Existing apps run `bin/rails generate tiered:install --skip` and migrate; existing rows become `active`.
+
 ## [0.3.3] - 2026-12-17
 
 ### Fixed

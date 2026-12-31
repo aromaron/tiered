@@ -4,6 +4,11 @@ es-MX:
       messages:
         quota_exceeded: "Llegaste al límite de %{quota}: %{current} de %{limit}"
   tiered:
+    statuses:
+      trialing: "En prueba"
+      active: "Activo"
+      read_only: "Solo lectura"
+      suspended: "Suspendido"
     messages:
       no_quota: "No hay un límite definido para %{quota}"
       quota_exceeded: "Llegaste al límite: %{current} de %{limit}"

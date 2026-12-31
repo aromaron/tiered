@@ -28,7 +28,7 @@ module Tiered
           quota_def = PlanResolver.resolve(plan_owner)&.quota_for(quota_key)
           return unless quota_def && quota_def[:type] == :per_period
 
-          PeriodCalculator.calculate(period_type || quota_def[:per] || Tiered.configuration.period_cycle)
+          PeriodCalculator.for_owner(plan_owner, period_type || quota_def[:per] || Tiered.configuration.period_cycle)
         end
 
         # Two requests can both miss the row on the first use in a period. The

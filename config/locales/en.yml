@@ -4,6 +4,11 @@ en:
       messages:
         quota_exceeded: "Quota limit exceeded for %{quota}: %{current}/%{limit}"
   tiered:
+    statuses:
+      trialing: "Trial"
+      active: "Active"
+      read_only: "Read-only"
+      suspended: "Suspended"
     messages:
       no_quota: "No quota defined for %{quota}"
       quota_exceeded: "Quota exceeded: %{current}/%{limit}"

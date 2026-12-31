@@ -22,6 +22,8 @@ module Tiered
                            'db/migrate/create_tiered_quota_states.rb'
         migration_template 'migrations/create_tiered_usages.rb',
                            'db/migrate/create_tiered_usages.rb'
+        migration_template 'migrations/add_subscription_state_to_tiered_assignments.rb',
+                           'db/migrate/add_subscription_state_to_tiered_assignments.rb'
       end
 
       def create_initializer

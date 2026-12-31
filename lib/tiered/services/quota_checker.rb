@@ -67,6 +67,14 @@ module Tiered
           end
         end
 
+        # A quota scope returns a relation to count, or the count itself.
+        def count(relation)
+          case relation
+          when Integer then relation
+          else relation.respond_to?(:count) ? relation.count : 0
+          end
+        end
+
         private
 
         def unlimited_result(quota_key)
@@ -84,8 +92,7 @@ module Tiered
             raise Error, "Scope required for persistent quota #{quota_key}. Provide a scope in plan definition."
           end
 
-          relation = scope.call(plan_owner)
-          current = relation.respond_to?(:count) ? relation.count : 0
+          current = count(scope.call(plan_owner))
           within_quota = current < limit
 
           Result.new(
@@ -101,7 +108,7 @@ module Tiered
         def check_period_quota(plan_owner, quota_key, quota_def, _plan)
           limit = quota_def[:to]
           period_type = quota_def[:per] || Tiered.configuration.period_cycle
-          period = PeriodCalculator.calculate(period_type)
+          period = PeriodCalculator.for_owner(plan_owner, period_type)
 
           usage = Models::Usage.find_by(plan_owner: plan_owner, quota_key: quota_key, period_start: period[:start])
 

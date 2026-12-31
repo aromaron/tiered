@@ -2,6 +2,8 @@
 
 module Tiered
   class PlanDefinition
+    include PlanPricing
+
     attr_reader :key, :quotas, :restrictions
 
     def name(value = nil)
@@ -10,16 +12,15 @@ module Tiered
       @name = value
     end
 
+    # The name to show users, from tiered.plans.<key> or else name.
+    def human_name
+      Messages.plan_name(self)
+    end
+
     def description(value = nil)
       return @description if value.nil?
 
       @description = value
-    end
-
-    def price(value = nil)
-      return @price if value.nil?
-
-      @price = value
     end
 
     def price_string(value = nil)
@@ -44,7 +45,7 @@ module Tiered
       @key = key.to_sym
       @name = nil
       @description = nil
-      @price = 0
+      @monthly_price = 0
       @price_string = nil
       @after_quota_policy = :block_usage
       @grace_period_days = nil

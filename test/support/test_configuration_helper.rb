@@ -23,7 +23,7 @@ module TestConfigurationHelper
       config.plan :free do |free|
         free.name 'Free'
         free.description 'Free plan'
-        free.price 0
+        free.monthly_price 0
         free.price_string 'Free'
 
         free.quota :households, to: 1, per: nil, type: :persistent,
@@ -38,7 +38,7 @@ module TestConfigurationHelper
       config.plan :plus do |plus|
         plus.name 'Plus'
         plus.description 'Plus plan'
-        plus.price 99
+        plus.monthly_price 99_00
         plus.price_string '$99/mo'
 
         plus.quota :households, to: 3, per: nil, type: :persistent,

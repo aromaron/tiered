@@ -4,7 +4,7 @@ Define and enforce pricing plan limits in your Rails application. Tiered helps y
 
 Early-stage gem extracted from a personal project. API may change before 1.0 — pin to a tag if you need stability.
 
-Requires Ruby 3.3 or later and Rails 8.1. Tested on SQLite.
+Requires Ruby 3.3 or later and Rails 8.1, and depends on the `money` gem. Tested on SQLite.
 
 Inspired by [pricing_plans](https://github.com/rameerez/pricing_plans) by @rameerez.
 
@@ -13,7 +13,7 @@ Inspired by [pricing_plans](https://github.com/rameerez/pricing_plans) by @ramee
 Install from GitHub, pinned to a tag:
 
 ```ruby
-gem 'tiered', git: 'https://github.com/aromaron/tiered.git', tag: 'v0.3.3'
+gem 'tiered', git: 'https://github.com/aromaron/tiered.git', tag: 'v0.4.0'
 ```
 
 Then execute:
@@ -38,7 +38,8 @@ Tiered.configure do |config|
   # Default plan for new users
   config.default_plan = :free
   
-  # Period cycle for per-period quotas (:calendar_month, :calendar_week, :calendar_day)
+  # Period cycle for per-period quotas (:calendar_month, :calendar_week, :calendar_day,
+  # or :billing_month / :billing_year, anchored to the owner's billing date)
   config.period_cycle = :calendar_month
   
   # How to resolve plan owner from controllers
@@ -55,7 +56,7 @@ Tiered.configure do |config|
   config.plan :free do |plan|
     plan.name "Free"
     plan.description "Perfect for getting started"
-    plan.price 0
+    plan.monthly_price 0
     plan.price_string "Free"
     
     # Persistent quotas (counted resources)
@@ -80,7 +81,8 @@ Tiered.configure do |config|
   config.plan :pro do |plan|
     plan.name "Pro"
     plan.description "For growing teams"
-    plan.price 2900  # $29.00 in cents
+    plan.monthly_price 29_00   # in cents, or Money.new(29_00, "USD")
+    plan.annual_price 290_00
     plan.price_string "$29/mo"
     
     plan.quota :projects, to: :unlimited, type: :persistent
@@ -99,6 +101,23 @@ end
 ```
 
 ## Usage
+
+### Prices
+
+Each plan has a monthly price and, optionally, an annual one, given in the currency's minor unit (cents) or as Money, and read back as [Money](https://github.com/RubyMoney/money):
+
+```ruby
+plan.monthly_price 800_00
+plan.annual_price 8_000_00
+plan.currency "MXN"          # optional: else config.currency, else Money.default_currency
+
+plan.monthly_price           # => #<Money 800.00 MXN>
+plan.price_for(:annual)      # => #<Money 8000.00 MXN>; nil when the plan has no annual price
+plan.monthly_price.format    # format in views, in the current locale
+plan.free?                   # no monthly or annual price
+```
+
+An app with `money-rails` sets the default currency once in its initializer, and tiered uses it. Reading a price without any currency raises `Tiered::ConfigurationError`. `plan.price` still sets and reads the monthly price in cents, with a deprecation warning, and goes away in 0.5.
 
 ### Adding to Your User Model
 
@@ -242,6 +261,79 @@ class Report < ApplicationRecord
 end
 ```
 
+## Subscription State
+
+Each plan owner has a subscription status: `trialing`, `active`, `read_only` or `suspended`. An owner without an assignment row is active on the default plan. Set the trial per app:
+
+```ruby
+Tiered.configure do |config|
+  config.trial_plan = :pro        # nil: the trial runs on the default plan
+  config.trial_length = 30.days
+  config.trial_warning = 7.days   # trial_ending? turns true this close to the end
+end
+```
+
+```ruby
+account.start_trial!                 # on trial_plan, ending trial_length from now
+account.on_trial?                    # a running trial with a known end
+account.trial_days_left              # => 12
+account.trial_ending?                # within trial_warning of the end
+account.trial_over?                  # trialing, and past the end
+
+account.read_only?                   # read-only, suspended, or a trial past its end
+account.writable?
+
+account.request_plan!(:plus)         # the owner asked; account.requested_plan
+account.activate_plan!(:plus)        # active, request cleared
+account.suspend_plan!
+account.change_trial_end!(2.weeks.from_now.end_of_day) # reopens an expired trial; a past end makes it read-only
+
+account.subscription_status          # => :trialing
+account.human_subscription_status    # => "Trial" (tiered.statuses.*)
+account.quota_overages_for(:plus)    # => { members: 7 } when 7 is over Plus's limit
+```
+
+`read_only?` counts a trial past its end before anything else runs. To store that state, expire finished trials from a recurring job:
+
+```ruby
+class TrialExpiryJob < ApplicationJob
+  def perform = Account.expire_trials   # or Tiered.expire_trials for every owner type
+end
+```
+
+`assign_plan!` changes the plan and leaves the status alone. `remove_plan!` keeps a read-only or suspended owner in that state, on the default plan.
+
+A quota's `scope:` may return a count instead of a relation, for limits counted across several tables (people on the team plus open invitations).
+
+Show plan names to users with `plan.human_name`, which reads `tiered.plans.<plan_key>` from your locale files and falls back to the plan's `name`.
+
+### Payment Hook
+
+No payment gateway ships yet. When one confirms a payment, it calls:
+
+```ruby
+Tiered.payment_confirmed(account, plan_key: :plus, source: "gateway", reference: "pay_123")
+```
+
+That activates or renews the plan (active, request cleared; the first activation sets `billing_anchor_at`) and publishes `payment_confirmed.tiered` through `ActiveSupport::Notifications`, with `plan_owner`, `plan_key`, `source`, `assignment` and any extra keywords passed:
+
+```ruby
+ActiveSupport::Notifications.subscribe("payment_confirmed.tiered") do |event|
+  ReceiptMailer.with(account: event.payload[:plan_owner]).paid.deliver_later
+end
+```
+
+### Upgrading from 0.3
+
+0.4 adds columns to `tiered_assignments`. Generate only the new migration, skipping the files you already have, then migrate:
+
+```bash
+bin/rails generate tiered:install --skip
+bin/rails db:migrate
+```
+
+Existing rows become `active`.
+
 ## Quota Types
 
 ### Persistent Quotas
@@ -260,6 +352,14 @@ Usage limits that reset each period (e.g., API calls, uploads).
 ```ruby
 plan.quota :api_calls, to: 1000, type: :per_period
 ```
+
+Periods follow `per:` on the quota, else `config.period_cycle`: `:calendar_month`, `:calendar_week`, `:calendar_day`, or one anchored to the owner's billing date, `:billing_month` or `:billing_year`.
+
+```ruby
+plan.quota :exports, to: 50, per: :billing_month, type: :per_period
+```
+
+A billing period starts at midnight (in `Time.zone`) on the day of `billing_anchor_at`, which the owner's first `activate_plan!` or `Tiered.payment_confirmed` sets. An anchor on the 31st starts on the last day of shorter months. An owner with no anchor yet, such as one on a trial, counts by calendar month or year until it has one.
 
 ## After-Quota Policies
 
@@ -357,13 +457,11 @@ To release, bump `lib/tiered/version.rb`, run `bundle install` so `Gemfile.lock`
 
 Planned, not built.
 
-- Subscription state on the assignment: trialing, active, read-only and suspended, with a trial end date.
-- Trial length, and the warning window before a trial ends, set per app.
-- `read_only?` and `writable?` on the plan owner. A trial past its end counts as read-only before any job runs.
-- A class method that expires finished trials, for a recurring job.
-- Monthly and annual prices per plan as Money in a currency, replacing the bare integer `price`.
-- Periods anchored to the billing date, next to the calendar ones.
-- A hook a payment gateway calls to assign or renew a plan when a payment is confirmed.
+Subscriptions:
+
+- The payment gateway itself: payment records, a paid-through date and what happens when a renewal fails.
+- Controller guards that refuse writes for a read-only owner. Apps check `read_only?` themselves for now.
+- Removing the deprecated `plan.price` (0.5), and moving `price_string` to formatted Money or the app's locale files.
 
 Quotas:
 

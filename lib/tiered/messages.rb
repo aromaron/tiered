@@ -17,6 +17,17 @@ module Tiered
       I18n.l(time.to_date, format: t(:grace_until_date_format))
     end
 
+    # trialing, active, read_only or suspended, as shown to users.
+    def status_name(status)
+      I18n.t(status, scope: 'tiered.statuses')
+    end
+
+    # Apps name their plans under tiered.plans.<plan_key>; without one, the
+    # plan's configured name is shown.
+    def plan_name(plan)
+      I18n.t(plan.key, scope: 'tiered.plans', default: plan.name || plan.key.to_s.humanize)
+    end
+
     def quota_name(quota_key)
       I18n.t(quota_key, scope: 'tiered.quotas', default: quota_key.to_s.humanize(capitalize: false))
     end
