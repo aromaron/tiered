@@ -34,14 +34,16 @@ module Tiered
           assignment
         end
 
-        # Back to the default plan. A read-only or suspended owner keeps that
-        # state on the default plan, so removing a plan never reopens access.
-        def remove_plan!(plan_owner)
+        # Back to the default plan. A read-only or suspended owner, or one
+        # whose trial is over but not yet expired by the job, keeps that state
+        # on the default plan, so removing a plan never reopens access.
+        def remove_plan!(plan_owner, now: Time.current)
           assignment = Models::Assignment.find_by(plan_owner: plan_owner)
           return unless assignment
 
-          if assignment.status_read_only? || assignment.status_suspended?
-            assignment.update!(plan_key: PlanRegistry.default.key.to_s, trial_ends_at: nil)
+          if assignment.read_only?(now: now)
+            status = assignment.status_suspended? ? 'suspended' : 'read_only'
+            assignment.update!(plan_key: PlanRegistry.default.key.to_s, status: status)
           else
             assignment.destroy!
           end

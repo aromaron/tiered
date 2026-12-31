@@ -69,12 +69,19 @@ module Tiered
           attempts = 0
           begin
             assignment = assign(find_or_build(plan_owner), plan_owner, plan_key, source, attributes)
-          rescue ActiveRecord::RecordNotUnique
-            # Another process created the row first; write to theirs.
-            (attempts += 1) == 1 ? retry : raise
+          rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid => e
+            # Another process created the row first (caught by the unique
+            # index, or by the validation once it committed); write to theirs.
+            raise unless (attempts += 1) == 1 && row_taken?(e)
+
+            retry
           end
           plan_owner.reset_tiered_cache if plan_owner.respond_to?(:reset_tiered_cache)
           assignment
+        end
+
+        def row_taken?(error)
+          !error.is_a?(ActiveRecord::RecordInvalid) || error.record.errors.of_kind?(:plan_owner_id, :taken)
         end
 
         def assign(assignment, plan_owner, plan_key, source, attributes)

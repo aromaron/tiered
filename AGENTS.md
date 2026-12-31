@@ -17,4 +17,5 @@ README says what it does; this file is for working on the gem itself.
 - `version.rb`, `Gemfile.lock`, the top CHANGELOG entry, the README install
   tag and the git tag must agree on every release.
 - Known limits live in `docs/known-limits.md`; planned features
-  go in the README's "Later" list.
+  go in `docs/later.md`, and an item leaves it when it ships. Upgrade steps
+  go in the CHANGELOG entry's "Upgrading" note, not the README.

@@ -49,15 +49,6 @@ module Tiered
         end
       end
 
-      def test_an_existing_install_gets_only_the_new_migration_with_skip
-        run_generator
-        File.delete(migration_file_name('db/migrate/add_subscription_state_to_tiered_assignments.rb'))
-        run_generator ['--skip']
-
-        assert_migration 'db/migrate/add_subscription_state_to_tiered_assignments.rb'
-        assert_equal 1, Dir[File.join(destination_root, 'db/migrate/*create_tiered_assignments.rb')].size
-      end
-
       def test_no_uuid_by_default
         run_generator
         assert_migration 'db/migrate/create_tiered_assignments.rb' do |content|

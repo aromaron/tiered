@@ -6,6 +6,7 @@ module Tiered
     class Engine < ::Rails::Engine
       generators do
         require_relative '../generators/tiered/install/install_generator'
+        require_relative '../generators/tiered/upgrade/upgrade_generator'
       end
 
       initializer 'tiered.deprecator' do |app|
